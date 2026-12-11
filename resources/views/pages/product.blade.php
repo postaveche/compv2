@@ -145,6 +145,18 @@
                         </a>
                     </div>
 
+                    <!-- Wishlist & Compare Actions -->
+                    <div class="buy-tools-row">
+                        <button type="button" class="buy-tool-btn wish" data-wishlist-id="{{ $product['id'] }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
+                            <span>@lang('tools.wishlist_short')</span>
+                        </button>
+                        <button type="button" class="buy-tool-btn cmp" data-compare-id="{{ $product['id'] }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2z"/></svg>
+                            <span>@lang('tools.compare_short')</span>
+                        </button>
+                    </div>
+
                     <!-- Compact Phones Box -->
                     @php $isOnline = \App\Models\WorkSchedule::isOnlineNow(); @endphp
                     <div class="buy-phones-box">

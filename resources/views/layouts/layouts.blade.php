@@ -78,5 +78,6 @@
     &copy; {{ date('Y') }} IT Service Grup
 </div>
 <script src="{{ asset('js/bootstrap.bundle.min.js') }}"></script>
+@include('block.user_tools_script')
 </body>
 </html>

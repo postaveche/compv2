@@ -197,6 +197,8 @@ Route::group([
     Route::get('get_b2b', [B2BAccentController::class, 'b2b_auth'])->name('get_b2b');
     Route::get('/category/{category}', [CategoryController::class, 'show'])->name('list_category');
     Route::get('product/{slug}', [ProductsController::class, 'show'])->name('product_info');
+    Route::get('/wishlist', [\App\Http\Controllers\UserToolsController::class, 'wishlist'])->name('wishlist');
+    Route::get('/compare', [\App\Http\Controllers\UserToolsController::class, 'compare'])->name('compare');
 });
 
 if (isset($_SESSION['locale'])) {
@@ -386,3 +388,11 @@ Route::middleware('auth')->prefix('admincp/b2b-v2')->name('b2b_v2.')->group(func
 
 // Comanda rapida produs (Telegram, rate-limited anti-spam)
 Route::post('/product/quick-order', [\App\Http\Controllers\ProductsController::class, 'quickOrder'])->middleware('throttle:5,1')->name('product.quick_order');
+
+// Wishlist & Comparare produse (cookie-based, fara inregistrare)
+Route::prefix('tools')->name('tools.')->middleware('throttle:60,1')->group(function () {
+    Route::post('/wishlist/toggle', [\App\Http\Controllers\UserToolsController::class, 'toggleWishlist'])->name('wishlist.toggle');
+    Route::post('/wishlist/clear', [\App\Http\Controllers\UserToolsController::class, 'clearWishlist'])->name('wishlist.clear');
+    Route::post('/compare/toggle', [\App\Http\Controllers\UserToolsController::class, 'toggleCompare'])->name('compare.toggle');
+    Route::post('/compare/clear', [\App\Http\Controllers\UserToolsController::class, 'clearCompare'])->name('compare.clear');
+});

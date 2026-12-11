@@ -12,15 +12,25 @@
             $isActive = (int) ($product['active'] ?? 1) === 1;
         @endphp
         <article class="pcard {{ !$isActive ? 'pcard-out' : '' }}">
-            <a href="{{ $prodUrl }}" class="pcard-img-wrap" title="{{ $cardTitle }}">
-                <img src="{{ $thumbSrc }}" alt="{{ $cardTitle }}" class="pcard-img" loading="lazy">
+            <div class="pcard-img-wrap">
+                <a href="{{ $prodUrl }}" class="d-flex align-items-center justify-content-center w-100 h-100" title="{{ $cardTitle }}">
+                    <img src="{{ $thumbSrc }}" alt="{{ $cardTitle }}" class="pcard-img" loading="lazy">
+                </a>
                 <span class="pcard-stock-badge {{ $isActive ? 'in' : 'out' }}">
                     {{ $isActive ? __('product.stoc') : __('product.nostoc') }}
                 </span>
                 @if(!empty($product->special_price))
                     <span class="pcard-promo-badge">PROMO</span>
                 @endif
-            </a>
+                <div class="pcard-actions">
+                    <button type="button" class="pcard-act-btn wish" data-wishlist-id="{{ $product['id'] }}" title="@lang('tools.add_wishlist')">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
+                    </button>
+                    <button type="button" class="pcard-act-btn cmp" data-compare-id="{{ $product['id'] }}" title="@lang('tools.add_compare')">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2z"/></svg>
+                    </button>
+                </div>
+            </div>
 
             <div class="pcard-body">
                 <div class="pcard-meta-line">
