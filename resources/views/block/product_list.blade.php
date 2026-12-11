@@ -261,13 +261,8 @@
 @media (max-width: 991px) {
     .pcard-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 575px) {
-    .pcard-grid, .pcard-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .pcard-img-wrap { height: 185px; padding: 8px; }
-    .pcard-body { padding: 10px 10px 12px; }
-    .pcard-title { font-size: 0.82rem; }
-    .pcard-price-val { font-size: 1.02rem; }
-    .pcard-go-btn { padding: 0 8px; height: 30px; }
-    .pcard-go-btn span { display: none; }
+@media (max-width: 767px) {
+    .pcard-grid, .pcard-grid-4 { grid-template-columns: 1fr; gap: 14px; }
+    .pcard-img-wrap { height: 220px; padding: 12px; }
 }
 </style>

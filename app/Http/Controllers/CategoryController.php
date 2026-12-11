@@ -115,7 +115,7 @@ class CategoryController extends Controller
         $productsQuery = Product::query()->whereIn('category_id', $catIdArray);
         $activeFilters = $filterService->applyFilters($productsQuery, $request, $catIdArray);
 
-        $products = $productsQuery->paginate(20)->appends($request->except('ajax'));
+        $products = $productsQuery->paginate(18)->appends($request->except('ajax'));
         $availableFilters = $filterService->getAvailableFilters($catIdArray, $locale);
 
         if ($request->ajax() || $request->boolean('ajax')) {
