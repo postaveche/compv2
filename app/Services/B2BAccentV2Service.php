@@ -1091,6 +1091,20 @@ class B2BAccentV2Service
 
             $ftpUrl = 'ftp://ftp.accent.md/aeimages/' . rawurlencode($filename);
             $binary = @file_get_contents($ftpUrl, false, $ctx);
+            if (($binary === false || strlen($binary) <= 100) && function_exists('curl_init')) {
+                $ch = curl_init($ftpUrl);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 10,
+                    CURLOPT_TIMEOUT => 15,
+                    CURLOPT_FTP_USE_EPSV => false,
+                ]);
+                $curlData = curl_exec($ch);
+                curl_close($ch);
+                if (is_string($curlData) && strlen($curlData) > 100) {
+                    $binary = $curlData;
+                }
+            }
             if ($binary !== false && strlen($binary) > 100) {
                 Storage::put($storagePath, $binary);
                 $saved[] = $filename;

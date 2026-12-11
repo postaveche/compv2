@@ -150,10 +150,14 @@ class CategoryController extends Controller
     public static function produs_thumb($id)
     {
         $produs = Product::where('id', $id)->first();
-        $produs_img = $produs['img'];
-        $produs_img = json_decode($produs_img);
-        $thumb = $produs_img['0'];
-        return $thumb;
+        if (!$produs || empty($produs->img)) {
+            return null;
+        }
+        $produs_img = json_decode($produs->img, true);
+        if (!is_array($produs_img) || empty($produs_img[0])) {
+            return null;
+        }
+        return $produs_img[0];
     }
 
 //    public static function category_price($price_usd)

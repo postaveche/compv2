@@ -1,11 +1,12 @@
 <div class="produse row justify-content-center">
     @foreach($products as $product)
         @php
-            $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']) ;
+            $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']);
+            $thumbSrc = $thumb ? (Storage::url('public/products/'.$thumb).(config('app.env') === 'production' ? '@300' : '')) : '/logo.png';
         @endphp
         <article class="product">
             <div class="img_thumb">
-                <a href="/{{session('locale')}}/product/{{$product['slug']}}"><img class="img-fluid img_thumb" src="{{Storage::url('public/products/'.$thumb)}}{{(config('app.env') === 'production' ? '@300' : '')}}" alt="{{$product['name']}}"></a>
+                <a href="/{{session('locale')}}/product/{{$product['slug']}}"><img class="img-fluid img_thumb" src="{{ $thumbSrc }}" alt="{{$product['name']}}"></a>
             @if(isset($product->special_price))
                 <div class="reducere">
                 Reducere 10%

@@ -12,12 +12,13 @@
         <div class="produse row justify-content-center">
             @foreach($products as $product)
                 @php
-                    $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']) ;
+                    $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']);
+                    $thumbSrc = $thumb ? (Storage::url('public/products/'.$thumb).(config('app.env') === 'production' ? '@300' : '')) : '/logo.png';
                 @endphp
                 <div class="product">
                     <div class="img_thumb {{ $product->active == 0 ? 'out-of-stock' : '' }}">
                         <a href="/{{session('locale')}}/product/{{$product['slug']}}"><img class="img-fluid img_thumb"
-                                                                                           src="{{Storage::url('public/products/'.$thumb)}}{{(config('app.env') === 'production' ? '@300' : '')}}"
+                                                                                           src="{{ $thumbSrc }}"
                                                                                            alt="{{$product['name']}}"></a>
                         @if($product->active == 0)
                             <div class="stock-label">

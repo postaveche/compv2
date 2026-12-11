@@ -4,6 +4,10 @@
     $locale = session('locale', 'ro');
     $pageTitle = $locale == 'ru' ? ($product['name_ru'] ?? $product['name']) : ($product['name_ro'] ?? $product['name']);
     $pageDesc = $locale == 'ru' ? ($product['description_ru'] ?? $product['description']) : $product['description'];
+    $imgList = is_array($product_img) ? array_values(array_filter($product_img)) : [];
+    $mainImgUrl = !empty($imgList)
+        ? (Storage::url('public/products/'.$imgList[0]).(config('app.env') === 'production' ? '@800' : ''))
+        : '/logo.png';
 @endphp
 
 @section('title', $pageTitle)
@@ -12,7 +16,7 @@
 
 @section('keywords', $product['keywords'])
 
-@section('img', \Illuminate\Support\Facades\URL::to(Storage::url('public/products/'.$product_img[0]).'@800'))
+@section('img', \Illuminate\Support\Facades\URL::to($mainImgUrl))
 
 @section('content')
     <div class="wrapper">
@@ -24,13 +28,13 @@
                 <!-- Product Gallery -->
                 <div class="product-gallery">
                     <div class="product-main-image" id="mainImageWrap">
-                        <img src="{{Storage::url('public/products/'.$product_img[0])}}{{(config('app.env') === 'production' ? '@800' : '')}}"
+                        <img src="{{ $mainImgUrl }}"
                              class="product-main-img" id="mainImage" alt="{{ $pageTitle }}">
                         <img src="/logo.png" class="product-watermark" alt="">
                     </div>
-                    @if(count($product_img) > 1)
+                    @if(count($imgList) > 1)
                     <div class="product-thumbs">
-                        @foreach($product_img as $idx => $img)
+                        @foreach($imgList as $idx => $img)
                         <div class="product-thumb {{ $idx == 0 ? 'active' : '' }}"
                              onclick="changeMainImage(this, '{{Storage::url('public/products/'.$img)}}{{(config('app.env') === 'production' ? '@800' : '')}}')">
                             <img src="{{Storage::url('public/products/'.$img)}}{{(config('app.env') === 'production' ? '@800' : '')}}" alt="{{ $pageTitle }} foto {{ $idx+1 }}">
@@ -167,7 +171,7 @@
                 </style>
 
                 <script>
-                var productImages = @json(collect($product_img)->map(function($img) { return Storage::url('public/products/'.$img) . (config('app.env') === 'production' ? '@800' : ''); })->values());
+                var productImages = @json(collect($imgList)->map(function($img) { return Storage::url('public/products/'.$img) . (config('app.env') === 'production' ? '@800' : ''); })->values());
                 var currentLightboxIdx = 0;
 
                 function changeMainImage(thumb, src) {
