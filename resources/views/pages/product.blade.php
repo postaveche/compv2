@@ -70,9 +70,9 @@
         @include('block.breadcrumbs', ['currentProductTitle' => $pageTitle])
         <h1 class="product-title">{{ $pageTitle }}</h1>
 
-        <div class="row">
-            <!-- LEFT: GALLERY + KEY SPECS -->
-            <div class="col-lg-8 mb-4">
+        <div class="product-layout-grid">
+            <!-- 1. GALLERY (Left Top on Desktop, 1st on Mobile) -->
+            <div class="product-grid-gallery">
                 <div class="product-gallery">
                     <div class="product-main-image" id="mainImageWrap">
                         <img src="{{ $mainImgUrl }}"
@@ -91,67 +91,10 @@
                     </div>
                     @endif
                 </div>
-
-                @if(count($topSpecs) > 0)
-                <div class="key-specs-box">
-                    <div class="key-specs-heading">@lang('product.key_specs')</div>
-                    <div class="key-specs-list">
-                        @foreach($topSpecs as $ks)
-                            <div class="key-spec-chip">
-                                <span class="key-spec-lbl">{{ $ks['label'] }}:</span>
-                                <span class="key-spec-val">{{ \Illuminate\Support\Str::limit($ks['value'], 48) }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-                @endif
-
-                <!-- TABS: SPECS / DESCRIPTION / DELIVERY -->
-                <div class="prod-tabs-wrap">
-                    <div class="prod-tabs-nav" role="tablist">
-                        @if($hasSpecs)
-                            <button type="button" class="prod-tab-btn active" data-prod-tab="tab-specs">
-                                @lang('product.specs') <span class="prod-tab-badge">{{ count($keySpecs) }}</span>
-                            </button>
-                        @endif
-                        <button type="button" class="prod-tab-btn {{ !$hasSpecs ? 'active' : '' }}" data-prod-tab="tab-desc">
-                            @lang('product.desc')
-                        </button>
-                        <button type="button" class="prod-tab-btn" data-prod-tab="tab-delivery">
-                            @lang('product.delivery_tab')
-                        </button>
-                    </div>
-
-                    @if($hasSpecs)
-                    <div class="prod-tab-pane active" id="tab-specs">
-                        @include('block.product_description')
-                    </div>
-                    @endif
-
-                    <div class="prod-tab-pane {{ !$hasSpecs ? 'active' : '' }}" id="tab-desc">
-                        <div class="prod-desc-card">
-                            @if($locale == 'ru')
-                                {!! $product['text_ru'] ?: $product['text'] !!}
-                            @else
-                                {!! $product['text'] !!}
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="prod-tab-pane" id="tab-delivery">
-                        <div class="prod-desc-card">
-                            <ul class="prod-delivery-list">
-                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_1')</li>
-                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_2')</li>
-                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_3') ({{ $product['garantie'] }} @lang('product.luni'))</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
             </div>
 
-            <!-- RIGHT: STICKY BUY CARD -->
-            <div class="col-lg-4">
+            <!-- 2. STICKY BUY CARD (Right Column on Desktop, 2nd right after Gallery on Mobile) -->
+            <div class="product-grid-buy">
                 <div class="buy-card">
                     <!-- Top Meta: Stock + Copyable SKU -->
                     <div class="buy-meta-row">
@@ -224,6 +167,66 @@
                         <div class="buy-benefit-item">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5v-7z"/></svg>
                             <span>@lang('product.livrare')</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. KEY SPECS & TABS (Left Bottom on Desktop, 3rd after Buy Card on Mobile) -->
+            <div class="product-grid-details">
+                @if(count($topSpecs) > 0)
+                <div class="key-specs-box">
+                    <div class="key-specs-heading">@lang('product.key_specs')</div>
+                    <div class="key-specs-list">
+                        @foreach($topSpecs as $ks)
+                            <div class="key-spec-chip">
+                                <span class="key-spec-lbl">{{ $ks['label'] }}:</span>
+                                <span class="key-spec-val">{{ \Illuminate\Support\Str::limit($ks['value'], 48) }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
+                <!-- TABS: SPECS / DESCRIPTION / DELIVERY -->
+                <div class="prod-tabs-wrap">
+                    <div class="prod-tabs-nav" role="tablist">
+                        @if($hasSpecs)
+                            <button type="button" class="prod-tab-btn active" data-prod-tab="tab-specs">
+                                @lang('product.specs') <span class="prod-tab-badge">{{ count($keySpecs) }}</span>
+                            </button>
+                        @endif
+                        <button type="button" class="prod-tab-btn {{ !$hasSpecs ? 'active' : '' }}" data-prod-tab="tab-desc">
+                            @lang('product.desc')
+                        </button>
+                        <button type="button" class="prod-tab-btn" data-prod-tab="tab-delivery">
+                            @lang('product.delivery_tab')
+                        </button>
+                    </div>
+
+                    @if($hasSpecs)
+                    <div class="prod-tab-pane active" id="tab-specs">
+                        @include('block.product_description')
+                    </div>
+                    @endif
+
+                    <div class="prod-tab-pane {{ !$hasSpecs ? 'active' : '' }}" id="tab-desc">
+                        <div class="prod-desc-card">
+                            @if($locale == 'ru')
+                                {!! $product['text_ru'] ?: $product['text'] !!}
+                            @else
+                                {!! $product['text'] !!}
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="prod-tab-pane" id="tab-delivery">
+                        <div class="prod-desc-card">
+                            <ul class="prod-delivery-list">
+                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_1')</li>
+                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_2')</li>
+                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_3') ({{ $product['garantie'] }} @lang('product.luni'))</li>
+                            </ul>
                         </div>
                     </div>
                 </div>
@@ -308,6 +311,26 @@
 
     <style>
     .product-page-wrap { padding-bottom: 30px; }
+    .product-layout-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        column-gap: 24px;
+        row-gap: 0;
+        align-items: stretch;
+    }
+    .product-grid-gallery { grid-column: 1; grid-row: 1; }
+    .product-grid-details { grid-column: 1; grid-row: 2; }
+    .product-grid-buy { grid-column: 2; grid-row: 1 / span 2; }
+    @media (max-width: 991px) {
+        .product-layout-grid {
+            grid-template-columns: 1fr;
+            row-gap: 18px;
+        }
+        .product-grid-gallery { grid-column: 1; grid-row: 1; }
+        .product-grid-buy { grid-column: 1; grid-row: 2; }
+        .product-grid-details { grid-column: 1; grid-row: 3; }
+        .buy-card { position: static; }
+    }
     .product-title {
         font-size: 1.45rem;
         font-weight: 700;
