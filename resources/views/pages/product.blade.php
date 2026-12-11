@@ -152,70 +152,79 @@
 
             <!-- RIGHT: STICKY BUY CARD -->
             <div class="col-lg-4">
-                <div class="product_right product-sticky-card">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="buy-card">
+                    <!-- Top Meta: Stock + Copyable SKU -->
+                    <div class="buy-meta-row">
+                        @if($product['active'] == '0')
+                            <span class="stock-pill stock-out"><span class="stock-dot"></span>@lang('product.nostoc')</span>
+                        @else
+                            <span class="stock-pill stock-in"><span class="stock-dot"></span>@lang('product.stoc')</span>
+                        @endif
                         <button type="button" class="sku-copy-btn" id="copySkuBtn" data-sku="{{ $product['sku'] }}" title="@lang('product.articul') {{ $product['sku'] }}">
-                            <span><b>@lang('product.articul')</b> {{ $product['sku'] }}</span>
+                            <span>{{ $product['sku'] }}</span>
                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>
                         </button>
-                        <small class="text-muted"><b>@lang('product.cod')</b> #{{ $product['id'] }}</small>
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        @if($product['active'] == '0')
-                            <span class="stock-pill stock-out">● @lang('product.nostoc')</span>
-                        @else
-                            <span class="stock-pill stock-in">● @lang('product.stoc')</span>
+                    <!-- Clean Price Block -->
+                    <div class="buy-price-block">
+                        @if(!is_null($priceMdl))
+                            <div class="buy-price-row">
+                                <span class="buy-price-val">{{ number_format($priceMdl, 0, '.', ' ') }}</span>
+                                <span class="buy-price-cur">@lang('product.mdl')</span>
+                                <span class="buy-price-vat">@lang('product.incltva')</span>
+                            </div>
+                            <div class="buy-price-alt">
+                                ≈ {{ number_format($priceData['price_usd'], 0, '.', ' ') }} $ &middot; ≈ {{ number_format($priceData['price_eur'], 0, '.', ' ') }} &euro;
+                            </div>
                         @endif
-                        <small class="text-muted">@lang('product.incltva')</small>
                     </div>
 
-                    <div class="price-box-wrap">
-                        {{ \App\Http\Controllers\ProductsController::price($product['price']) }}
-                    </div>
-
+                    <!-- Primary CTA -->
                     <button type="button" class="btn-quick-order" onclick="openQuickOrderModal()">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16"><path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
                         <span>@lang('product.quick_order')</span>
                     </button>
 
-                    <!-- Direct Messenger Buttons with prefilled product -->
-                    <div class="quick-chat-label">@lang('product.write_us')</div>
-                    <div class="quick-chat-row">
-                        <a href="{{ $tgHref }}" target="_blank" rel="noopener" class="quick-chat-btn tg" title="Telegram">Telegram</a>
-                        <a href="{{ $waHref }}" target="_blank" rel="noopener" class="quick-chat-btn wa" title="WhatsApp">WhatsApp</a>
-                        <a href="{{ $vbHref }}" class="quick-chat-btn vb" title="Viber">Viber</a>
+                    <!-- Subtle Messenger Pills -->
+                    <div class="buy-chat-row">
+                        <a href="{{ $tgHref }}" target="_blank" rel="noopener" class="buy-chat-pill tg" title="Telegram">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.287 5.906c-.778.324-2.334.994-4.666 2.01-.378.15-.577.298-.595.442-.03.243.275.339.69.47l.175.055c.408.133.958.288 1.243.294.26.006.549-.1.868-.32 2.179-1.471 3.304-2.214 3.374-2.23.05-.012.12-.026.166.016.047.041.042.12.037.141-.03.129-1.227 1.241-1.846 1.817-.193.18-.33.307-.358.336a8.154 8.154 0 0 1-.188.186c-.38.366-.664.64.015 1.088.327.216.589.393.85.571.284.194.568.387.936.629.094.06.183.125.27.187.331.236.619.441.956.401.196-.023.399-.202.501-.764.241-1.33.715-4.215.826-5.39a2.015 2.015 0 0 0-.02-.317.721.721 0 0 0-.244-.448c-.15-.118-.353-.14-.443-.14-.423.008-.966.253-1.29.41z"/></svg>
+                            <span>Telegram</span>
+                        </a>
+                        <a href="{{ $waHref }}" target="_blank" rel="noopener" class="buy-chat-pill wa" title="WhatsApp">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/></svg>
+                            <span>WhatsApp</span>
+                        </a>
+                        <a href="{{ $vbHref }}" class="buy-chat-pill vb" title="Viber">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M11.176 14.429c-2.665 0-4.826-1.8-4.826-4.018 0-2.22 2.159-4.02 4.826-4.02S16 8.191 16 10.411c0 1.21-.65 2.301-1.666 3.036a.324.324 0 0 0-.12.366l.218.81a.616.616 0 0 1 .029.117.166.166 0 0 1-.162.162.2.2 0 0 1-.092-.03l-1.057-.61a.519.519 0 0 0-.256-.074.509.509 0 0 0-.142.021 5.668 5.668 0 0 1-1.576.22z"/><path d="M0 6.826c0 1.455.781 2.765 2.001 3.656a.385.385 0 0 1 .143.439l-.161.6-.1.373a.499.499 0 0 0-.032.14.192.192 0 0 0 .193.193c.039 0 .077-.01.111-.029l1.268-.733a.622.622 0 0 1 .308-.088c.058 0 .116.009.171.025a6.83 6.83 0 0 0 1.625.26 4.45 4.45 0 0 1-.177-1.251c0-2.936 2.785-5.02 5.824-5.02.05 0 .1 0 .15.002C10.587 3.429 8.392 2 5.796 2 2.596 2 0 4.16 0 6.826z"/></svg>
+                            <span>Viber</span>
+                        </a>
                     </div>
 
-                    <hr class="my-3">
+                    <!-- Compact Phones Box -->
                     @php $isOnline = \App\Models\WorkSchedule::isOnlineNow(); @endphp
-                    <div class="product-phones">
-                        <div class="product-phones-label">
+                    <div class="buy-phones-box">
+                        <div class="buy-online-status">
                             <span class="status-dot {{ $isOnline ? 'online' : 'offline' }}"></span>
-                            {{ $isOnline ? __('product.online') : __('product.offline') }}
+                            <span>{{ $isOnline ? __('product.online') : __('product.offline') }}</span>
                         </div>
-                        <a href="#" class="product-phone-nr" onclick="event.preventDefault();openPhonePopup('060229129', '+37360229129')">
-                            <span class="status-dot {{ $isOnline ? 'online' : 'offline' }}"></span>
-                            060 229-129
-                        </a>
-                        <a href="#" class="product-phone-nr" onclick="event.preventDefault();openPhonePopup('067711444', '+37367711444')">
-                            <span class="status-dot {{ $isOnline ? 'online' : 'offline' }}"></span>
-                            067 711-444
-                        </a>
+                        <div class="buy-phones-grid">
+                            <a href="#" class="buy-phone-link" onclick="event.preventDefault();openPhonePopup('060229129', '+37360229129')">060 229-129</a>
+                            <a href="#" class="buy-phone-link" onclick="event.preventDefault();openPhonePopup('067711444', '+37367711444')">067 711-444</a>
+                        </div>
                     </div>
-                    <hr class="my-3">
-                    <div class="product_info_icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M9.669.864 8 0 6.331.864l-1.858.282-.842 1.68-1.337 1.32L2.6 6l-.306 1.854 1.337 1.32.842 1.68 1.858.282L8 12l1.669-.864 1.858-.282.842-1.68 1.337-1.32L13.4 6l.306-1.854-1.337-1.32-.842-1.68L9.669.864zm1.196 1.193.684 1.365 1.086 1.072L12.387 6l.248 1.506-1.086 1.072-.684 1.365-1.51.229L8 10.874l-1.355-.702-1.51-.229-.684-1.365-1.086-1.072L3.614 6l-.25-1.506 1.087-1.072.684-1.365 1.51-.229L8 1.126l1.356.702 1.509.229z"/>
-                            <path d="M4 11.794V16l4-1 4 1v-4.206l-2.018.306L8 13.126 6.018 12.1 4 11.794z"/>
-                        </svg>
-                        <span><strong>@lang('product.garant'):</strong> {{ $product['garantie'] }} @lang('product.luni')</span>
-                    </div>
-                    <div class="product_info_icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5v-7zm1.294 7.456A1.999 1.999 0 0 1 4.732 11h5.536a2.01 2.01 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456zM12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12v4zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
-                        </svg>
-                        <span><strong>@lang('product.livrare')</strong></span>
+
+                    <!-- Clean Trust Benefits -->
+                    <div class="buy-benefits">
+                        <div class="buy-benefit-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M9.669.864 8 0 6.331.864l-1.858.282-.842 1.68-1.337 1.32L2.6 6l-.306 1.854 1.337 1.32.842 1.68 1.858.282L8 12l1.669-.864 1.858-.282.842-1.68 1.337-1.32L13.4 6l.306-1.854-1.337-1.32-.842-1.68L9.669.864z"/><path d="M4 11.794V16l4-1 4 1v-4.206l-2.018.306L8 13.126 6.018 12.1 4 11.794z"/></svg>
+                            <span>@lang('product.garant'): <strong>{{ $product['garantie'] }} @lang('product.luni')</strong></span>
+                        </div>
+                        <div class="buy-benefit-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5v-7z"/></svg>
+                            <span>@lang('product.livrare')</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -449,120 +458,193 @@
     .prod-delivery-list li:last-child { border-bottom: none; }
     .deliv-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff6b35; flex-shrink: 0; }
 
-    /* Sticky Right Card */
-    .product-sticky-card {
+    /* Clean Scoped Sticky Buy Card (isolated from legacy main.css) */
+    .buy-card {
         position: sticky;
         top: 20px;
         background: #fff;
-        border: 1px solid #e9ecef;
-        border-top: 3px solid #ff6b35;
+        border: 1px solid #e6eaf0;
         border-radius: 14px;
-        padding: 20px;
-        box-shadow: 0 4px 18px rgba(44, 62, 80, 0.06);
+        padding: 20px 22px;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
     }
-    .sku-copy-btn {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        padding: 3px 8px;
-        font-size: 0.78rem;
-        color: #475569;
-        cursor: pointer;
+    .buy-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+    .stock-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        transition: all 0.15s;
-    }
-    .sku-copy-btn:hover { border-color: #ff6b35; color: #ff6b35; }
-    .stock-pill {
-        display: inline-block;
-        padding: 4px 12px;
+        padding: 4px 10px;
         border-radius: 999px;
         font-size: 0.78rem;
-        font-weight: 700;
+        font-weight: 600;
     }
+    .stock-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .stock-in { background: #ecfdf5; color: #059669; }
     .stock-out { background: #fef2f2; color: #dc2626; }
-    .price-box-wrap { margin-bottom: 14px; }
-    .product_price { color: #ff6b35 !important; }
-    .product_price .price_main { font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
-    .product_price .price_currency { font-size: 1.05rem; font-weight: 700; }
-    .product_price .price_small { color: #7c8b99 !important; font-size: 0.84rem; display: block; margin-top: 2px; }
+    .sku-copy-btn {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        padding: 4px 9px;
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: #64748b;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.15s;
+    }
+    .sku-copy-btn:hover { border-color: #ff6b35; color: #ff6b35; background: #fff7f4; }
+
+    .buy-price-block {
+        margin-bottom: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .buy-price-row {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .buy-price-val {
+        font-size: 1.95rem;
+        font-weight: 800;
+        color: #1e293b;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+    }
+    .buy-price-cur {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #ff6b35;
+    }
+    .buy-price-vat {
+        margin-left: auto;
+        font-size: 0.74rem;
+        color: #94a3b8;
+    }
+    .buy-price-alt {
+        margin-top: 5px;
+        font-size: 0.84rem;
+        color: #64748b;
+    }
 
     .btn-quick-order {
         width: 100%;
         height: 46px;
         border: none;
         border-radius: 10px;
-        background: linear-gradient(135deg, #ff6b35 0%, #f9571e 100%);
+        background: linear-gradient(135deg, #ff6b35 0%, #f2551d 100%);
         color: #fff;
-        font-size: 0.98rem;
+        font-size: 0.95rem;
         font-weight: 700;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        box-shadow: 0 6px 14px rgba(255, 107, 53, 0.28);
+        box-shadow: 0 6px 16px rgba(255, 107, 53, 0.25);
         transition: transform 0.12s, box-shadow 0.15s;
     }
-    .btn-quick-order:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(255, 107, 53, 0.35); }
-    .quick-chat-label {
-        font-size: 0.75rem;
-        color: #7c8b99;
-        text-align: center;
-        margin: 12px 0 6px;
-    }
-    .quick-chat-row {
+    .btn-quick-order:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(255, 107, 53, 0.34); }
+
+    .buy-chat-row {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
+        gap: 7px;
+        margin-top: 10px;
     }
-    .quick-chat-btn {
-        text-align: center;
-        padding: 7px 6px;
-        border-radius: 8px;
-        font-size: 0.8rem;
+    .buy-chat-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 36px;
+        border-radius: 9px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        font-size: 0.78rem;
         font-weight: 600;
-        color: #fff !important;
+        color: #334155 !important;
         text-decoration: none !important;
-        transition: opacity 0.15s, transform 0.12s;
+        transition: all 0.15s;
     }
-    .quick-chat-btn:hover { opacity: 0.92; transform: translateY(-1px); }
-    .quick-chat-btn.tg { background: #0088cc; }
-    .quick-chat-btn.wa { background: #25d366; }
-    .quick-chat-btn.vb { background: #7360f2; }
+    .buy-chat-pill.tg svg { color: #0088cc; }
+    .buy-chat-pill.wa svg { color: #25d366; }
+    .buy-chat-pill.vb svg { color: #7360f2; }
+    .buy-chat-pill.tg:hover { border-color: #0088cc; background: rgba(0,136,204,0.07); color: #0088cc !important; }
+    .buy-chat-pill.wa:hover { border-color: #25d366; background: rgba(37,211,102,0.08); color: #16a34a !important; }
+    .buy-chat-pill.vb:hover { border-color: #7360f2; background: rgba(115,96,242,0.08); color: #7360f2 !important; }
 
-    .product-phones { text-align: center; }
-    .product-phones-label { font-size: 0.78rem; color: #ff6b35; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .product-phone-nr {
+    .buy-phones-box {
+        margin-top: 14px;
+        padding: 12px 14px;
+        background: #f8fafc;
+        border: 1px solid #eef2f6;
+        border-radius: 10px;
+    }
+    .buy-online-status {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        font-size: 1.22rem;
-        font-weight: 700;
-        color: #2c3e50;
-        text-decoration: none;
-        line-height: 1.55;
+        gap: 6px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        margin-bottom: 8px;
     }
-    .product-phone-nr:hover { color: #ff6b35; }
-    .product_info_icon {
+    .buy-phones-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .buy-phone-link {
+        text-align: center;
+        padding: 6px 8px;
+        border-radius: 7px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1e293b !important;
+        text-decoration: none !important;
+        transition: border-color 0.15s, color 0.15s;
+    }
+    .buy-phone-link:hover { border-color: #ff6b35; color: #ff6b35 !important; }
+
+    .buy-benefits {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .buy-benefit-item {
         display: flex;
         align-items: center;
-        gap: 10px;
-        padding: 6px 0;
-        font-size: 0.88rem;
-        color: #334155;
+        gap: 9px;
+        font-size: 0.84rem;
+        color: #475569;
     }
-    .product_info_icon svg { color: #ff6b35; fill: #ff6b35; flex-shrink: 0; }
-    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-    .status-dot.online { background: #2ecc71; box-shadow: 0 0 6px rgba(46, 204, 113, 0.6); animation: pulse-green 2s infinite; }
-    .status-dot.offline { background: #e74c3c; }
+    .buy-benefit-item svg { color: #ff6b35; flex-shrink: 0; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .status-dot.online { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.55); animation: pulse-green 2s infinite; }
+    .status-dot.offline { background: #ef4444; }
     @keyframes pulse-green {
-        0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.5); }
-        70% { box-shadow: 0 0 0 6px rgba(46, 204, 113, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+        70% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
     .similar-heading {
         font-size: 1.2rem;
@@ -610,7 +692,7 @@
         .product-title { font-size: 1.15rem; }
         .product-thumb { width: 56px; height: 56px; }
         .product-main-img { max-height: 42vh; }
-        .product-sticky-card { position: static; }
+        .buy-card { position: static; }
         .mobile-sticky-bar {
             display: flex;
             align-items: center;
