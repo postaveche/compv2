@@ -667,6 +667,7 @@ class B2BAccentV2Service
         $activated = 0;
         $deactivated = 0;
         $changes = [];
+        $syncLogItems = [];
 
         foreach ($rows as $row) {
             $tx = (int) ($row['transaction_id'] ?? 0);
@@ -693,7 +694,11 @@ class B2BAccentV2Service
             $isActiveDiff = $oldActive !== $newActive;
             $isTxDiff = $tx > (int) ($product->b2b_transaction_id ?? 0);
 
+            $qtyVal = (int) ($row['qty'] ?? 0);
+            $oqtyVal = (int) ($row['oqty'] ?? 0);
+
             if ($isPriceDiff || $isActiveDiff || $isTxDiff) {
+                $oldTx = (int) ($product->b2b_transaction_id ?? 0);
                 $product->price = $newPrice;
                 $product->active = $newActive;
                 if ($tx > 0) {
@@ -723,8 +728,42 @@ class B2BAccentV2Service
                         'new_price' => $newPrice,
                         'old_active' => $oldActive,
                         'new_active' => $newActive,
-                        'qty' => (int) ($row['qty'] ?? 0),
-                        'oqty' => (int) ($row['oqty'] ?? 0),
+                        'qty' => $qtyVal,
+                        'oqty' => $oqtyVal,
+                    ];
+                }
+
+                if (count($syncLogItems) < 400) {
+                    $parts = [];
+                    if ($isPriceDiff) {
+                        $parts[] = 'Preț: $' . number_format($oldPrice, 2) . ' → $' . number_format($newPrice, 2);
+                    }
+                    if ($isActiveDiff) {
+                        $parts[] = 'Activ: ' . ($oldActive ? 'DA' : 'NU') . ' → ' . ($newActive ? 'DA' : 'NU');
+                    }
+                    if (!$isPriceDiff && !$isActiveDiff) {
+                        $parts[] = 'Modificare TX B2B (#' . $oldTx . ' → #' . $tx . ', preț $' . number_format($newPrice, 2) . ' și status ' . ($newActive ? 'Activ' : 'Inactiv') . ' neschimbate)';
+                    }
+                    $parts[] = 'Stoc B2B: qty=' . $qtyVal . ', oqty=' . $oqtyVal;
+
+                    $syncLogItems[] = [
+                        'code' => $code,
+                        'sku' => $product->sku,
+                        'name' => $product->name_ro,
+                        'local_id' => $product->id,
+                        'status' => 'updated',
+                        'reason' => implode(' | ', $parts),
+                    ];
+                }
+            } else {
+                if (count($syncLogItems) < 400) {
+                    $syncLogItems[] = [
+                        'code' => $code,
+                        'sku' => $product->sku,
+                        'name' => $product->name_ro,
+                        'local_id' => $product->id,
+                        'status' => 'skipped',
+                        'reason' => 'Fără modificări (preț $' . number_format($newPrice, 2) . ', activ ' . ($newActive ? 'DA' : 'NU') . ', stoc B2B: qty=' . $qtyVal . ', oqty=' . $oqtyVal . ').',
                     ];
                 }
             }
@@ -761,25 +800,6 @@ class B2BAccentV2Service
         $this->setSyncState('last_transaction_id', (string) $maxTx);
         $this->setSyncState('last_sync_at', now()->format('Y-m-d H:i:s'));
         $this->setSyncState('last_sync_summary', $summaryText);
-
-        $syncLogItems = array_map(function ($c) {
-            $parts = [];
-            if (abs($c['old_price'] - $c['new_price']) >= 0.01) {
-                $parts[] = 'Preț: $' . number_format($c['old_price'], 2) . ' → $' . number_format($c['new_price'], 2);
-            }
-            if ($c['old_active'] !== $c['new_active']) {
-                $parts[] = 'Activ: ' . ($c['old_active'] ? 'DA' : 'NU') . ' → ' . ($c['new_active'] ? 'DA' : 'NU');
-            }
-            $parts[] = 'Stoc B2B: qty=' . $c['qty'] . ', oqty=' . $c['oqty'];
-            return [
-                'code' => $c['b2b_code'],
-                'sku' => $c['sku'],
-                'name' => $c['name'],
-                'local_id' => $c['local_id'],
-                'status' => 'updated',
-                'reason' => implode(' | ', $parts),
-            ];
-        }, $changes);
 
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
         $this->recordSyncLog([
