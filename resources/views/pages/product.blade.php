@@ -351,11 +351,14 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 12px;
+        height: 440px;
+        padding: 16px;
     }
     .product-main-img {
         max-width: 100%;
-        max-height: 52vh;
+        max-height: 100%;
+        width: auto;
+        height: auto;
         object-fit: contain;
         transition: transform 0.3s ease;
     }
@@ -715,7 +718,8 @@
         .product-page-wrap { padding-bottom: 84px; }
         .product-title { font-size: 1.15rem; }
         .product-thumb { width: 56px; height: 56px; }
-        .product-main-img { max-height: 42vh; }
+        .product-main-image { height: 290px; padding: 12px; }
+        .product-main-img { max-height: 100%; }
         .buy-card { position: static; }
         .mobile-sticky-bar {
             display: flex;
