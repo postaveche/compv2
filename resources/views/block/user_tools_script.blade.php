@@ -318,6 +318,25 @@
                 if (data && data.ids) {
                     window.CompTools.wishlist = data.ids;
                     syncUI();
+                    var wishWrap = document.getElementById('wishlistPageWrap');
+                    if (wishWrap && !data.active) {
+                        var card = wBtn.closest('.pcard');
+                        if (card) {
+                            card.style.transition = 'opacity 0.2s, transform 0.2s';
+                            card.style.opacity = '0';
+                            card.style.transform = 'scale(0.95)';
+                            setTimeout(function() {
+                                card.remove();
+                                var cntEl = document.getElementById('wishlistPageCount');
+                                if (cntEl) cntEl.textContent = data.ids.length;
+                                if (data.ids.length === 0) {
+                                    window.location.reload();
+                                }
+                            }, 180);
+                        } else if (data.ids.length === 0) {
+                            window.location.reload();
+                        }
+                    }
                     showToast(data.message, data.active ? window.CompTools.urls.wishPage : null, window.CompTools.labels.viewWish);
                 }
             });

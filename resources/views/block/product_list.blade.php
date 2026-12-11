@@ -23,8 +23,11 @@
                 <span class="pcard-stock-badge {{ $isActive ? 'in' : 'out' }}">
                     {{ $isActive ? __('product.stoc') : __('product.nostoc') }}
                 </span>
+                @if(!empty($isWishlistPage))
+                    <button type="button" class="pcard-wish-remove" data-wishlist-id="{{ $product['id'] }}" title="@lang('tools.remove')" aria-label="@lang('tools.remove')">&times;</button>
+                @endif
                 @if($isPromo)
-                    <span class="pcard-promo-badge">{{ $discountPct ? '-' . $discountPct . '%' : 'PROMO' }}</span>
+                    <span class="pcard-promo-badge {{ !empty($isWishlistPage) ? 'with-remove' : '' }}">{{ $discountPct ? '-' . $discountPct . '%' : 'PROMO' }}</span>
                 @endif
             </div>
 
@@ -140,6 +143,33 @@
     border-radius: 999px;
     background: #e11d48;
     color: #fff;
+}
+.pcard-promo-badge.with-remove {
+    right: 44px;
+}
+.pcard-wish-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: rgba(255, 255, 255, 0.96);
+    color: #64748b;
+    font-size: 1.15rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 3;
+    transition: all 0.15s;
+}
+.pcard-wish-remove:hover {
+    background: #fef2f2;
+    border-color: #ef4444;
+    color: #dc2626;
 }
 .pcard-body {
     padding: 14px 16px 16px;

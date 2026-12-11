@@ -5,13 +5,13 @@
 @section('keywords', 'wishlist, comp.md')
 
 @section('content')
-<div class="wrapper py-2">
+<div class="wrapper py-2" id="wishlistPageWrap">
     <div class="tools-page-head">
         <div>
             <h1 class="tools-page-title">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="#ef4444" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
                 <span>@lang('tools.wishlist')</span>
-                <span class="tools-count-pill">{{ $products->count() }}</span>
+                <span class="tools-count-pill" id="wishlistPageCount">{{ $products->count() }}</span>
             </h1>
         </div>
         @if($products->count() > 0)
@@ -23,7 +23,7 @@
     </div>
 
     @if($products->count() > 0)
-        @include('block.product_list', ['products' => $products])
+        @include('block.product_list', ['products' => $products, 'isWishlistPage' => true])
     @else
         <div class="tools-empty-card">
             <div class="tools-empty-icon">♡</div>
