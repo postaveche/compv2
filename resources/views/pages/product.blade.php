@@ -70,7 +70,7 @@
         @include('block.breadcrumbs', ['currentProductTitle' => $pageTitle])
         <h1 class="product-title">{{ $pageTitle }}</h1>
 
-        <div class="row align-items-start">
+        <div class="row">
             <!-- LEFT: GALLERY + KEY SPECS -->
             <div class="col-lg-8 mb-4">
                 <div class="product-gallery">
@@ -460,6 +460,7 @@
 
     /* Clean Scoped Sticky Buy Card (isolated from legacy main.css) */
     .buy-card {
+        position: -webkit-sticky;
         position: sticky;
         top: 20px;
         background: #fff;
