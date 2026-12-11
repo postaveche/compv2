@@ -1387,7 +1387,6 @@ class B2BAccentV2Service
             'b2b_dprice1' => $item['dprice1'] ?? ($stock['dprice1'] ?? null),
             'b2b_price1' => $item['price1'] ?? ($stock['price1'] ?? null),
             'b2b_onlineprice' => $item['onlineprice'] ?? ($stock['onlineprice'] ?? null),
-            'b2b_promoprice' => $item['promoprice'] ?? ($stock['promoprice'] ?? null),
         ];
 
         foreach ($numericMap as $column => $rawVal) {
@@ -1402,12 +1401,33 @@ class B2BAccentV2Service
             }
         }
 
-        $promoCurrency = $item['promopricevalute'] ?? ($stock['promopricevalute'] ?? null);
-        if ($promoCurrency !== null && trim((string) $promoCurrency) !== '') {
-            $cleanCurr = mb_substr(trim((string) $promoCurrency), 0, 10);
-            if ((string) ($product->b2b_promoprice_currency ?? '') !== $cleanCurr) {
-                $product->b2b_promoprice_currency = $cleanCurr;
+        // Promo price: explicitly clear to null when B2B promo expires!
+        $promoKeyPresent = array_key_exists('promoprice', $item) || ($stock !== null && array_key_exists('promoprice', $stock));
+        if ($promoKeyPresent) {
+            $rawPromo = array_key_exists('promoprice', $item) ? $item['promoprice'] : ($stock['promoprice'] ?? null);
+            $newPromo = ($rawPromo !== null && $rawPromo !== '' && (float) $rawPromo > 0)
+                ? round((float) $rawPromo, 2)
+                : null;
+            $oldPromo = $product->b2b_promoprice !== null ? (float) $product->b2b_promoprice : null;
+
+            if ($newPromo === null && $oldPromo !== null) {
+                $product->b2b_promoprice = null;
+                $product->b2b_promoprice_currency = null;
                 $changed = true;
+            } elseif ($newPromo !== null && ($oldPromo === null || abs($oldPromo - $newPromo) >= 0.01)) {
+                $product->b2b_promoprice = $newPromo;
+                $changed = true;
+            }
+        }
+
+        if ($product->b2b_promoprice !== null) {
+            $promoCurrency = $item['promopricevalute'] ?? ($stock['promopricevalute'] ?? null);
+            if ($promoCurrency !== null && trim((string) $promoCurrency) !== '') {
+                $cleanCurr = mb_substr(trim((string) $promoCurrency), 0, 10);
+                if ((string) ($product->b2b_promoprice_currency ?? '') !== $cleanCurr) {
+                    $product->b2b_promoprice_currency = $cleanCurr;
+                    $changed = true;
+                }
             }
         }
 

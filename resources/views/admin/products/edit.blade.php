@@ -109,9 +109,9 @@
                             </div>
                             <div class="col-6">
                         <div class="form-group">
-                            <label>Pret Special al produsului (USD)</label>
+                            <label>Preț Special / Promo manual (MDL)</label>
                             <input type="text" value="{{$produs['special_price']}}" class="form-control" id="specialprice" name="specialprice"
-                                   placeholder="Pret Special al produsului">
+                                   placeholder="Ex: 1299 (lasă gol pentru promo automat B2B)">
                         </div>
                             </div>
                         </div>
@@ -121,7 +121,13 @@
                         <div class="alert alert-light border small mb-3">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-1" style="gap:8px;">
                                 <strong><i class="fas fa-tags text-primary mr-1"></i> Preț afișat pe site:
-                                    <span class="text-success">{{ $resolvedAdminPrice['price_mdl'] ? number_format($resolvedAdminPrice['price_mdl'], 0, '.', ' ') . ' MDL' : '—' }}</span>
+                                    @if(!empty($resolvedAdminPrice['is_promo']) && !empty($resolvedAdminPrice['old_price_mdl']))
+                                        <span class="text-muted mr-1" style="text-decoration:line-through;">{{ number_format($resolvedAdminPrice['old_price_mdl'], 0, '.', ' ') }} MDL</span>
+                                    @endif
+                                    <span class="{{ !empty($resolvedAdminPrice['is_promo']) ? 'text-danger' : 'text-success' }}">{{ $resolvedAdminPrice['price_mdl'] ? number_format($resolvedAdminPrice['price_mdl'], 0, '.', ' ') . ' MDL' : '—' }}</span>
+                                    @if(!empty($resolvedAdminPrice['is_promo']))
+                                        <span class="badge badge-danger ml-1">PROMO{{ !empty($resolvedAdminPrice['discount_percent']) ? ' -' . $resolvedAdminPrice['discount_percent'] . '%' : '' }} ({{ $resolvedAdminPrice['promo_source'] === 'manual' ? 'Manual' : 'B2B' }})</span>
+                                    @endif
                                 </strong>
                                 <span class="badge badge-info">
                                     @if($resolvedAdminPrice['source'] === 'onlineprice')

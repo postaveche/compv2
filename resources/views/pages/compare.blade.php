@@ -41,7 +41,10 @@
                             @php
                                 $thumb = \App\Http\Controllers\CategoryController::produs_thumb($p->id);
                                 $thumbSrc = \App\Http\Controllers\CategoryController::product_img_url($thumb, '@300');
-                                $priceMdl = \App\Http\Controllers\CategoryController::category_price($p);
+                                $priceInfo = \App\Services\PricingService::resolveProductPrice($p);
+                                $priceMdl = $priceInfo['price_mdl'];
+                                $isPromo = !empty($priceInfo['is_promo']);
+                                $oldPriceMdl = $priceInfo['old_price_mdl'] ?? null;
                                 $pName = $loc === 'ru' ? ($p->name_ru ?: $p->name) : ($p->name_ro ?: $p->name);
                                 $pUrl = '/' . $loc . '/product/' . $p->slug;
                             @endphp
@@ -52,8 +55,13 @@
                                 </a>
                                 <a href="{{ $pUrl }}" class="cmp-prod-name">{{ $pName }}</a>
                                 <div class="cmp-prod-price">
+                                    @if($isPromo && $oldPriceMdl)
+                                        <div style="font-size:0.74rem;color:#94a3b8;text-decoration:line-through;font-weight:500;">
+                                            {{ number_format($oldPriceMdl, 0, '.', ' ') }} @lang('product.mdl')
+                                        </div>
+                                    @endif
                                     @if($priceMdl)
-                                        {{ number_format($priceMdl, 0, '.', ' ') }} <span>@lang('product.mdl')</span>
+                                        <span style="{{ $isPromo ? 'color:#dc2626;' : '' }}">{{ number_format($priceMdl, 0, '.', ' ') }}</span> <span>@lang('product.mdl')</span>
                                     @endif
                                 </div>
                                 <a href="{{ $pUrl }}" class="cmp-view-btn">{{ $loc === 'ru' ? 'Открыть' : 'Vezi produsul' }}</a>

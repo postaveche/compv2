@@ -158,14 +158,29 @@ class PricingService
     /**
      * Resolve final display price for a Product (model, array, or stdClass).
      *
-     * Priority:
+     * Regular price priority:
      * 1. Effective category price_percent (own or inherited recursively from parent category):
      *    base_usd * usd_sell * (1 + percent / 100)
      * 2. B2B recommended online price (b2b_onlineprice, already in MDL)
      * 3. Legacy fallback (base_usd < 100 ? 20% : settings.price_procent)
      *
+     * Promo overlay (when lower than regular price):
+     * A. Manual admin special_price (MDL)
+     * B. Automatic B2B b2b_promoprice (MDL)
+     *
      * @param Product|array|object $product
-     * @return array{price_mdl:?int, price_usd:?int, price_eur:?int, source:string, applied_percent:?float, source_category_name:?string}
+     * @return array{
+     *   price_mdl:?int,
+     *   price_usd:?int,
+     *   price_eur:?int,
+     *   old_price_mdl:?int,
+     *   is_promo:bool,
+     *   discount_percent:?int,
+     *   promo_source:?string,
+     *   source:string,
+     *   applied_percent:?float,
+     *   source_category_name:?string
+     * }
      */
     public static function resolveProductPrice($product): array
     {
@@ -176,6 +191,14 @@ class PricingService
         $categoryId = (int) self::readField($product, 'category_id', 0);
         $baseUsd = self::extractBaseUsd($product);
         $onlineMdl = (float) self::readField($product, 'b2b_onlineprice', 0);
+        $manualSpecialRaw = self::readField($product, 'special_price', null);
+        $manualSpecialMdl = (is_numeric($manualSpecialRaw) && (float) $manualSpecialRaw > 0)
+            ? (int) ceil((float) $manualSpecialRaw)
+            : 0;
+        $b2bPromoRaw = self::readField($product, 'b2b_promoprice', null);
+        $b2bPromoMdl = (is_numeric($b2bPromoRaw) && (float) $b2bPromoRaw > 0)
+            ? (int) ceil((float) $b2bPromoRaw)
+            : 0;
 
         $rates = self::getExchangeRates();
         $usdSell = (float) ($rates['usd_sell'] ?? 0);
@@ -183,37 +206,69 @@ class PricingService
 
         $catInfo = self::getEffectiveCategoryPercentInfo($categoryId);
 
+        $regularMdl = null;
+        $source = 'none';
+        $appliedPercent = null;
+        $sourceCategoryName = null;
+
         // Rule 1: Category (or ancestor category) has an explicit percentage set
         if ($catInfo['percent'] !== null && $baseUsd > 0 && $usdSell > 0) {
             $markup = 1 + ($catInfo['percent'] / 100);
-            $priceMdl = (int) ceil($baseUsd * $usdSell * $markup);
-
-            return [
-                'price_mdl' => $priceMdl,
-                'price_usd' => (int) ceil($priceMdl / $usdSell),
-                'price_eur' => $eurSell > 0 ? (int) ceil($priceMdl / $eurSell) : null,
-                'source' => $catInfo['inherited'] ? 'category_percent_inherited' : 'category_percent',
-                'applied_percent' => $catInfo['percent'],
-                'source_category_name' => $catInfo['source_category_name'],
-            ];
+            $regularMdl = (int) ceil($baseUsd * $usdSell * $markup);
+            $source = $catInfo['inherited'] ? 'category_percent_inherited' : 'category_percent';
+            $appliedPercent = $catInfo['percent'];
+            $sourceCategoryName = $catInfo['source_category_name'];
+        } elseif ($onlineMdl > 0) {
+            // Rule 2: No category percentage set -> use B2B recommended online price (MDL)
+            $regularMdl = (int) ceil($onlineMdl);
+            $source = 'onlineprice';
+        } else {
+            // Rule 3: Fallback for manual or older products without b2b_onlineprice
+            $fallback = self::calculateFromUsd($baseUsd, $categoryId);
+            $regularMdl = $fallback['price_mdl'];
+            $source = $fallback['source'];
+            $appliedPercent = $fallback['applied_percent'];
+            $sourceCategoryName = $fallback['source_category_name'];
         }
 
-        // Rule 2: No category percentage set -> use B2B recommended online price (MDL)
-        if ($onlineMdl > 0) {
-            $priceMdl = (int) ceil($onlineMdl);
+        // Apply promo overlay (manual special_price takes precedence over automatic B2B promoprice)
+        $finalMdl = $regularMdl;
+        $oldPriceMdl = null;
+        $isPromo = false;
+        $discountPercent = null;
+        $promoSource = null;
 
-            return [
-                'price_mdl' => $priceMdl,
-                'price_usd' => $usdSell > 0 ? (int) ceil($priceMdl / $usdSell) : null,
-                'price_eur' => $eurSell > 0 ? (int) ceil($priceMdl / $eurSell) : null,
-                'source' => 'onlineprice',
-                'applied_percent' => null,
-                'source_category_name' => null,
-            ];
+        if ($manualSpecialMdl > 0 && ($regularMdl === null || $manualSpecialMdl < $regularMdl)) {
+            $finalMdl = $manualSpecialMdl;
+            $oldPriceMdl = ($regularMdl !== null && $regularMdl > $manualSpecialMdl) ? $regularMdl : null;
+            $isPromo = true;
+            $promoSource = 'manual';
+        } elseif ($b2bPromoMdl > 0 && $regularMdl !== null && $b2bPromoMdl < $regularMdl) {
+            $finalMdl = $b2bPromoMdl;
+            $oldPriceMdl = $regularMdl;
+            $isPromo = true;
+            $promoSource = 'b2b';
         }
 
-        // Rule 3: Fallback for manual or older products without b2b_onlineprice
-        return self::calculateFromUsd($baseUsd, $categoryId);
+        if ($isPromo && $oldPriceMdl !== null && $oldPriceMdl > 0 && $finalMdl !== null && $finalMdl < $oldPriceMdl) {
+            $pct = (int) round((1 - ($finalMdl / $oldPriceMdl)) * 100);
+            if ($pct >= 1) {
+                $discountPercent = $pct;
+            }
+        }
+
+        return [
+            'price_mdl' => $finalMdl,
+            'price_usd' => ($finalMdl !== null && $usdSell > 0) ? (int) ceil($finalMdl / $usdSell) : null,
+            'price_eur' => ($finalMdl !== null && $eurSell > 0) ? (int) ceil($finalMdl / $eurSell) : null,
+            'old_price_mdl' => $oldPriceMdl,
+            'is_promo' => $isPromo,
+            'discount_percent' => $discountPercent,
+            'promo_source' => $promoSource,
+            'source' => $source,
+            'applied_percent' => $appliedPercent,
+            'source_category_name' => $sourceCategoryName,
+        ];
     }
 
     /**
@@ -230,6 +285,10 @@ class PricingService
                 'price_mdl' => null,
                 'price_usd' => null,
                 'price_eur' => null,
+                'old_price_mdl' => null,
+                'is_promo' => false,
+                'discount_percent' => null,
+                'promo_source' => null,
                 'source' => 'none',
                 'applied_percent' => null,
                 'source_category_name' => null,
@@ -254,6 +313,10 @@ class PricingService
             'price_mdl' => $priceMdl,
             'price_usd' => (int) ceil($priceMdl / $usdSell),
             'price_eur' => (int) ceil($priceMdl / $eurSell),
+            'old_price_mdl' => null,
+            'is_promo' => false,
+            'discount_percent' => null,
+            'promo_source' => null,
             'source' => $source,
             'applied_percent' => $percent,
             'source_category_name' => $catInfo['source_category_name'] ?? null,

@@ -174,7 +174,7 @@ class ProductFilterService
         }
 
         $productsForPrice = Product::whereIn('category_id', $categoryIds)
-            ->get(['id', 'category_id', 'price', 'b2b_price', 'b2b_dprice1', 'b2b_price1', 'b2b_onlineprice']);
+            ->get(['id', 'category_id', 'price', 'special_price', 'b2b_price', 'b2b_dprice1', 'b2b_price1', 'b2b_onlineprice', 'b2b_promoprice']);
         if ($productsForPrice->isEmpty()) {
             return [
                 'price_min_mdl' => 0,
@@ -397,11 +397,19 @@ class ProductFilterService
             }
         }
 
-        if (empty($whenParts)) {
-            return $defaultNoPercentSql;
-        }
+        $regularSql = empty($whenParts)
+            ? $defaultNoPercentSql
+            : ('(CASE ' . implode(' ', $whenParts) . ' ELSE ' . $defaultNoPercentSql . ' END)');
 
-        return 'CASE ' . implode(' ', $whenParts) . ' ELSE ' . $defaultNoPercentSql . ' END';
+        $hasPromoCol = Schema::hasColumn('product', 'b2b_promoprice');
+        $promoBranch = $hasPromoCol
+            ? " WHEN product.b2b_promoprice IS NOT NULL AND product.b2b_promoprice > 0 AND CEIL(product.b2b_promoprice) < {$regularSql} THEN CEIL(product.b2b_promoprice)"
+            : '';
+
+        return "(CASE"
+            . " WHEN product.special_price IS NOT NULL AND product.special_price <> '' AND CAST(product.special_price AS DECIMAL(10,2)) > 0 AND CEIL(CAST(product.special_price AS DECIMAL(10,2))) < {$regularSql} THEN CEIL(CAST(product.special_price AS DECIMAL(10,2)))"
+            . $promoBranch
+            . " ELSE {$regularSql} END)";
     }
 
     private static function cleanValue(string $val): string

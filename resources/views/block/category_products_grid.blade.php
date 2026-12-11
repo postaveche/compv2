@@ -5,7 +5,11 @@
                 $cardLocale = session('locale', 'ro');
                 $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']);
                 $thumbSrc = \App\Http\Controllers\CategoryController::product_img_url($thumb, '@300');
-                $priceMdl = \App\Http\Controllers\CategoryController::category_price($product);
+                $priceInfo = \App\Services\PricingService::resolveProductPrice($product);
+                $priceMdl = $priceInfo['price_mdl'];
+                $isPromo = !empty($priceInfo['is_promo']);
+                $oldPriceMdl = $priceInfo['old_price_mdl'] ?? null;
+                $discountPct = $priceInfo['discount_percent'] ?? null;
                 $cardTitle = $cardLocale === 'ru'
                     ? ($product->name_ru ?: $product->name)
                     : ($product->name_ro ?: $product->name);
@@ -38,8 +42,8 @@
                     <span class="pcard-stock-badge {{ $isActive ? 'in' : 'out' }}">
                         {{ $isActive ? __('product.stoc') : __('product.nostoc') }}
                     </span>
-                    @if(!empty($product->special_price))
-                        <span class="pcard-promo-badge">PROMO</span>
+                    @if($isPromo)
+                        <span class="pcard-promo-badge">{{ $discountPct ? '-' . $discountPct . '%' : 'PROMO' }}</span>
                     @endif
                 </div>
 
@@ -67,9 +71,14 @@
 
                     <div class="pcard-footer">
                         <div class="pcard-price">
+                            @if($isPromo && $oldPriceMdl)
+                                <div class="pcard-old-price">{{ number_format($oldPriceMdl, 0, '.', ' ') }} @lang('product.mdl')</div>
+                            @endif
                             @if($priceMdl)
-                                <span class="pcard-price-val">{{ number_format($priceMdl, 0, '.', ' ') }}</span>
-                                <span class="pcard-price-cur">@lang('product.mdl')</span>
+                                <div class="pcard-price-main">
+                                    <span class="pcard-price-val {{ $isPromo ? 'promo' : '' }}">{{ number_format($priceMdl, 0, '.', ' ') }}</span>
+                                    <span class="pcard-price-cur">@lang('product.mdl')</span>
+                                </div>
                             @endif
                         </div>
                         <a href="{{ $prodUrl }}" class="pcard-go-btn">
@@ -244,8 +253,11 @@
     justify-content: space-between;
     gap: 8px;
 }
-.pcard-price { display: flex; align-items: baseline; gap: 4px; }
+.pcard-price { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.pcard-old-price { font-size: 0.74rem; color: #94a3b8; text-decoration: line-through; margin-bottom: 2px; font-weight: 500; }
+.pcard-price-main { display: flex; align-items: baseline; gap: 4px; }
 .pcard-price-val { font-size: 1.22rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em; }
+.pcard-price-val.promo { color: #dc2626; }
 .pcard-price-cur { font-size: 0.8rem; font-weight: 700; color: #ff6b35; }
 .pcard-go-btn {
     height: 34px;

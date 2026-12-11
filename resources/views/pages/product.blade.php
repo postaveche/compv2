@@ -112,8 +112,18 @@
                     <!-- Clean Price Block -->
                     <div class="buy-price-block">
                         @if(!is_null($priceMdl))
+                            @if(!empty($priceData['is_promo']))
+                                <div class="buy-promo-row">
+                                    <span class="buy-promo-badge">
+                                        PROMO{{ !empty($priceData['discount_percent']) ? ' -' . $priceData['discount_percent'] . '%' : '' }}
+                                    </span>
+                                    @if(!empty($priceData['old_price_mdl']))
+                                        <span class="buy-old-price">{{ number_format($priceData['old_price_mdl'], 0, '.', ' ') }} @lang('product.mdl')</span>
+                                    @endif
+                                </div>
+                            @endif
                             <div class="buy-price-row">
-                                <span class="buy-price-val">{{ number_format($priceMdl, 0, '.', ' ') }}</span>
+                                <span class="buy-price-val {{ !empty($priceData['is_promo']) ? 'promo' : '' }}">{{ number_format($priceMdl, 0, '.', ' ') }}</span>
                                 <span class="buy-price-cur">@lang('product.mdl')</span>
                                 <span class="buy-price-vat">@lang('product.incltva')</span>
                             </div>
@@ -544,6 +554,30 @@
         padding-bottom: 16px;
         border-bottom: 1px solid #f1f5f9;
     }
+    .buy-promo-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+    .buy-promo-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+    }
+    .buy-old-price {
+        font-size: 0.95rem;
+        color: #94a3b8;
+        text-decoration: line-through;
+        font-weight: 600;
+    }
+    .buy-price-val.promo { color: #dc2626; }
     .buy-price-row {
         display: flex;
         align-items: baseline;
