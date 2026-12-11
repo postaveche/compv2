@@ -553,6 +553,8 @@
         margin-bottom: 16px;
         padding-bottom: 16px;
         border-bottom: 1px solid #f1f5f9;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-variant-numeric: tabular-nums;
     }
     .buy-promo-row {
         display: flex;
@@ -563,21 +565,20 @@
     .buy-promo-badge {
         display: inline-flex;
         align-items: center;
-        padding: 3px 9px;
+        padding: 3px 10px;
         border-radius: 999px;
-        background: #ef4444;
+        background: #ff6b35;
         color: #fff;
         font-size: 0.72rem;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.03em;
     }
     .buy-old-price {
-        font-size: 0.95rem;
+        font-size: 0.96rem;
         color: #94a3b8;
         text-decoration: line-through;
-        font-weight: 600;
+        font-weight: 500;
     }
-    .buy-price-val.promo { color: #dc2626; }
     .buy-price-row {
         display: flex;
         align-items: baseline;
@@ -585,16 +586,17 @@
         gap: 6px;
     }
     .buy-price-val {
-        font-size: 1.95rem;
-        font-weight: 800;
-        color: #1e293b;
-        letter-spacing: -0.02em;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.015em;
         line-height: 1.1;
     }
+    .buy-price-val.promo { color: #ea580c; }
     .buy-price-cur {
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #ff6b35;
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: #64748b;
     }
     .buy-price-vat {
         margin-left: auto;

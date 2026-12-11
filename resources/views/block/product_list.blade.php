@@ -189,12 +189,25 @@
     justify-content: space-between;
     gap: 8px;
 }
-.pcard-price { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
-.pcard-old-price { font-size: 0.74rem; color: #94a3b8; text-decoration: line-through; margin-bottom: 2px; font-weight: 500; }
+.pcard-price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.pcard-old-price {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    text-decoration: line-through;
+    margin-bottom: 2px;
+    font-weight: 500;
+}
 .pcard-price-main { display: flex; align-items: baseline; gap: 4px; }
-.pcard-price-val { font-size: 1.2rem; font-weight: 800; color: #1e293b; letter-spacing: -0.02em; }
-.pcard-price-val.promo { color: #dc2626; }
-.pcard-price-cur { font-size: 0.8rem; font-weight: 700; color: #ff6b35; }
+.pcard-price-val { font-size: 1.26rem; font-weight: 700; color: #0f172a; letter-spacing: -0.015em; }
+.pcard-price-val.promo { color: #ea580c; }
+.pcard-price-cur { font-size: 0.78rem; font-weight: 600; color: #64748b; }
 .pcard-go-btn {
     height: 34px;
     padding: 0 12px;

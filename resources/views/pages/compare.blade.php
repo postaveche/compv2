@@ -54,14 +54,14 @@
                                     <img src="{{ $thumbSrc }}" alt="{{ $pName }}">
                                 </a>
                                 <a href="{{ $pUrl }}" class="cmp-prod-name">{{ $pName }}</a>
-                                <div class="cmp-prod-price">
+                                <div class="cmp-prod-price" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;">
                                     @if($isPromo && $oldPriceMdl)
-                                        <div style="font-size:0.74rem;color:#94a3b8;text-decoration:line-through;font-weight:500;">
+                                        <div style="font-size:0.76rem;color:#94a3b8;text-decoration:line-through;font-weight:500;">
                                             {{ number_format($oldPriceMdl, 0, '.', ' ') }} @lang('product.mdl')
                                         </div>
                                     @endif
                                     @if($priceMdl)
-                                        <span style="{{ $isPromo ? 'color:#dc2626;' : '' }}">{{ number_format($priceMdl, 0, '.', ' ') }}</span> <span>@lang('product.mdl')</span>
+                                        <span style="font-weight:700;color:{{ $isPromo ? '#ea580c' : '#0f172a' }};">{{ number_format($priceMdl, 0, '.', ' ') }}</span> <span style="font-size:0.8rem;font-weight:600;color:#64748b;">@lang('product.mdl')</span>
                                     @endif
                                 </div>
                                 <a href="{{ $pUrl }}" class="cmp-view-btn">{{ $loc === 'ru' ? 'Открыть' : 'Vezi produsul' }}</a>
