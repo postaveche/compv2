@@ -104,19 +104,35 @@ class CategoryController extends Controller
             $full_desc = $catinfo->full_desc_ro ?? '';
         }
 
-        $productsQuery = Product::query()
-            ->orderByDesc('active')
-            ->orderBy('price');
-
         // Colectăm toate ID-urile subcategoriilor recursiv
         $categoryIds = collect([$catinfo->id]);
         $this->collectChildIds($catinfo->id, $categoryIds);
-        $productsQuery->whereIn('category_id', $categoryIds);
+        $catIdArray = $categoryIds->all();
 
-        $products = $productsQuery->paginate(20);
+        $request = request();
+        $filterService = new \App\Services\ProductFilterService();
+
+        $productsQuery = Product::query()->whereIn('category_id', $catIdArray);
+        $activeFilters = $filterService->applyFilters($productsQuery, $request);
+
+        $products = $productsQuery->paginate(20)->appends($request->except('ajax'));
+        $availableFilters = $filterService->getAvailableFilters($catIdArray, $locale);
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            $gridHtml = view('block.category_products_grid', [
+                'products' => $products,
+                'activeFilters' => $activeFilters,
+            ])->render();
+
+            return response()->json([
+                'ok' => true,
+                'total' => $products->total(),
+                'html' => $gridHtml,
+            ]);
+        }
 
         // SEO page
-        $page = (int) request()->get('page', 1);
+        $page = (int) $request->get('page', 1);
         if ($page > 1) {
             $title .= " - " . __('pagination.page') . " $page";
             $description .= " - " . __('pagination.page_desc') . " $page";
@@ -129,7 +145,9 @@ class CategoryController extends Controller
             'description' => $description,
             'keywords' => $key,
             'products' => $products,
-            'full_desc' => $full_desc
+            'full_desc' => $full_desc,
+            'availableFilters' => $availableFilters,
+            'activeFilters' => $activeFilters,
         ]);
     }
 

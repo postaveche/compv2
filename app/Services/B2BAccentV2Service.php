@@ -474,6 +474,9 @@ class B2BAccentV2Service
                     }
 
                     $existing->save();
+                    if ($specsInfo !== '') {
+                        ProductFilterService::indexProduct($existing);
+                    }
 
                     $diffParts = [];
                     if (abs($oldPrice - $price) >= 0.01) {
@@ -621,6 +624,9 @@ class B2BAccentV2Service
         $product->active = $active;
         $product->b2b_transaction_id = (int) ($item['transaction_id'] ?? 0);
         $product->save();
+        if ($propsJson !== null) {
+            ProductFilterService::indexProduct($product);
+        }
 
         return [
             'product' => $product,
