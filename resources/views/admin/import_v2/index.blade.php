@@ -513,22 +513,27 @@
                         <div class="card card-outline card-secondary">
                             <div class="card-header py-2 d-flex justify-content-between align-items-center">
                                 <h3 class="card-title font-weight-bold mb-0">
-                                    <i class="fas fa-history mr-1"></i> Istoric Sincronizări &amp; Auto-Import
+                                    <i class="fas fa-history mr-1"></i> Istoric Sincronizări &amp; Importuri
                                 </h3>
-                                <button type="button" class="btn btn-xs btn-outline-secondary" id="btnReloadMappings">
-                                    <i class="fas fa-sync"></i> Reîncarcă
-                                </button>
+                                <div>
+                                    <button type="button" class="btn btn-xs btn-outline-danger mr-1" id="btnClearLogs" title="Șterge istoricul">
+                                        <i class="fas fa-trash"></i> Curăță
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary" id="btnReloadMappings">
+                                        <i class="fas fa-sync"></i> Reîncarcă
+                                    </button>
+                                </div>
                             </div>
                             <div class="card-body p-0">
-                                <div class="table-responsive" style="max-height:280px;overflow-y:auto;">
-                                    <table class="table table-sm table-striped mb-0 small">
+                                <div class="table-responsive" style="max-height:320px;overflow-y:auto;">
+                                    <table class="table table-sm table-hover mb-0 small">
                                         <thead class="thead-light">
                                             <tr>
-                                                <th style="width:135px;">Data</th>
+                                                <th style="width:130px;">Data</th>
                                                 <th style="width:105px;">Tip</th>
-                                                <th style="width:65px;">Mod</th>
-                                                <th>Rezumat</th>
-                                                <th class="text-right" style="width:70px;">Durată</th>
+                                                <th>Rezumat &amp; Contoare</th>
+                                                <th class="text-right" style="width:65px;">Durată</th>
+                                                <th class="text-right" style="width:85px;">Detalii</th>
                                             </tr>
                                         </thead>
                                         <tbody id="syncLogsBody">
@@ -732,6 +737,49 @@
     </div>
 </div>
 
+<!-- MODAL 3: LOG DETAILS -->
+<div class="modal fade" id="logDetailModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white py-2">
+                <h5 class="modal-title" id="logDetailTitle"><i class="fas fa-list-alt mr-1"></i> Detalii Sincronizare / Import</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body p-3">
+                <div id="logDetailSummary" class="alert alert-light border py-2 small mb-2"></div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:6px;">
+                    <div class="btn-group btn-group-sm" id="logFilterBtns">
+                        <button type="button" class="btn btn-secondary active" data-log-filter="all">Toate</button>
+                        <button type="button" class="btn btn-outline-success" data-log-filter="created">Noi</button>
+                        <button type="button" class="btn btn-outline-info" data-log-filter="updated">Actualizate</button>
+                        <button type="button" class="btn btn-outline-warning" data-log-filter="skipped">Sărite</button>
+                        <button type="button" class="btn btn-outline-danger" data-log-filter="error">Erori</button>
+                    </div>
+                    <input type="text" class="form-control form-control-sm" id="logDetailSearch" style="max-width:260px;" placeholder="Caută SKU, produs sau motiv...">
+                </div>
+                <div class="table-responsive border rounded" style="max-height:55vh;overflow-y:auto;">
+                    <table class="table table-sm table-hover mb-0 small">
+                        <thead class="thead-light" style="position:sticky;top:0;z-index:2;">
+                            <tr>
+                                <th style="width:95px;">Status</th>
+                                <th style="width:130px;">SKU / Cod B2B</th>
+                                <th>Produs</th>
+                                <th>Detaliu / Motiv (De ce)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logDetailTableBody">
+                            <tr><td colspan="4" class="text-center text-muted py-4">Se încarcă...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Închide</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 (function() {
     const CSRF = @json(csrf_token());
@@ -743,6 +791,8 @@
         mappingToggle: @json(route('b2b_v2.api.mapping_toggle')),
         settings: @json(route('b2b_v2.api.settings')),
         autoImport: @json(route('b2b_v2.api.auto_import')),
+        logDetails: @json(route('b2b_v2.api.log_details', ['id' => '__ID__'])),
+        logsClear: @json(route('b2b_v2.api.logs_clear')),
         importBatch: @json(route('b2b_v2.api.import_batch')),
         search: @json(route('b2b_v2.api.search')),
         sync: @json(route('b2b_v2.api.sync')),
@@ -1153,6 +1203,7 @@
         if (chk.checked) selectedCodes.add(code);
         else selectedCodes.delete(code);
         updateSelectedCounter();
+        loadMappingsTab();
     });
 
     document.getElementById('chkMaster').addEventListener('change', function() {
@@ -1336,6 +1387,7 @@
             }
         }
         updateSelectedCounter();
+        loadMappingsTab();
     });
 
     document.getElementById('btnStopImport').addEventListener('click', function() {
@@ -1678,22 +1730,137 @@
             return;
         }
         tbody.innerHTML = logs.map(l => {
-            const typeBadge = l.type === 'auto_import'
-                ? '<span class="badge badge-primary">Auto-Import</span>'
-                : '<span class="badge badge-success">Sync Stoc</span>';
+            let typeBadge = '<span class="badge badge-success">Sync Stoc</span>';
+            if (l.type === 'auto_import') typeBadge = '<span class="badge badge-primary">Auto-Import</span>';
+            else if (l.type === 'manual_import') typeBadge = '<span class="badge badge-info">Import Manual</span>';
+
             const statusIcon = l.status === 'ok'
                 ? '<i class="fas fa-check-circle text-success mr-1"></i>'
                 : '<i class="fas fa-exclamation-triangle text-danger mr-1"></i>';
             const sec = (Number(l.duration_ms || 0) / 1000).toFixed(1) + 's';
+            const badges = [
+                l.created_count > 0 ? `<span class="badge badge-success">+${l.created_count} noi</span>` : '',
+                l.updated_count > 0 ? `<span class="badge badge-info">~${l.updated_count} upd</span>` : '',
+                l.skipped_count > 0 ? `<span class="badge badge-warning">${l.skipped_count} sărite</span>` : '',
+                l.error_count > 0 ? `<span class="badge badge-danger">${l.error_count} erori</span>` : '',
+            ].filter(Boolean).join(' ');
+
             return `<tr>
-                <td>${esc(l.created_at)}</td>
+                <td>
+                    <div>${esc(l.created_at)}</div>
+                    <span class="badge badge-light border" style="font-size:0.68rem;">${esc(l.trigger)}</span>
+                </td>
                 <td>${typeBadge}</td>
-                <td><span class="badge badge-light border">${esc(l.trigger)}</span></td>
-                <td>${statusIcon}${esc(l.summary)}</td>
+                <td>
+                    <div>${statusIcon}${esc(l.summary)}</div>
+                    ${badges ? `<div class="mt-1">${badges}</div>` : ''}
+                </td>
                 <td class="text-right text-muted">${sec}</td>
+                <td class="text-right">
+                    <button type="button" class="btn btn-xs btn-outline-primary btn-view-log" data-log-id="${l.id}">
+                        <i class="fas fa-eye mr-1"></i>Detalii
+                    </button>
+                </td>
             </tr>`;
         }).join('');
     }
+
+    let currentLogItems = [];
+    let currentLogFilter = 'all';
+
+    function renderLogDetailItems() {
+        const tbody = document.getElementById('logDetailTableBody');
+        const q = (document.getElementById('logDetailSearch').value || '').trim().toLowerCase();
+
+        const filtered = currentLogItems.filter(it => {
+            if (currentLogFilter !== 'all' && it.status !== currentLogFilter) return false;
+            if (q) {
+                const hay = [it.code, it.sku, it.name, it.reason, it.folder].filter(Boolean).join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">
+                ${currentLogItems.length === 0 ? 'Această rulare nu are detalii per produs (ex: 0 modificări detectate).' : 'Niciun rezultat nu corespunde filtrului.'}
+            </td></tr>`;
+            return;
+        }
+
+        const badgeMap = {
+            created: '<span class="badge badge-success">NOU</span>',
+            updated: '<span class="badge badge-info">ACTUALIZAT</span>',
+            skipped: '<span class="badge badge-warning">SĂRIT</span>',
+            error: '<span class="badge badge-danger">EROARE</span>',
+        };
+
+        tbody.innerHTML = filtered.map(it => {
+            const nameHtml = it.local_id
+                ? `<a href="${URLS.productEditBase}/${it.local_id}/edit" target="_blank"><strong>${esc(it.name)}</strong> <i class="fas fa-external-link-alt ml-1" style="font-size:0.7rem;"></i></a>`
+                : `<strong>${esc(it.name || ('#' + it.code))}</strong>`;
+            const folderHtml = it.folder ? `<div class="text-muted" style="font-size:0.73rem;"><i class="far fa-folder mr-1"></i>${esc(it.folder)}</div>` : '';
+            return `<tr>
+                <td>${badgeMap[it.status] || esc(it.status)}</td>
+                <td><strong>${esc(it.sku || '—')}</strong><br><small class="text-muted">B2B: ${esc(it.code)}</small></td>
+                <td>${nameHtml}${folderHtml}</td>
+                <td>${esc(it.reason || '')}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    document.getElementById('syncLogsBody').addEventListener('click', async function(e) {
+        const btn = e.target.closest('.btn-view-log');
+        if (!btn) return;
+        const id = btn.getAttribute('data-log-id');
+
+        currentLogItems = [];
+        currentLogFilter = 'all';
+        document.getElementById('logDetailSearch').value = '';
+        document.querySelectorAll('#logFilterBtns button').forEach(b => b.classList.remove('active'));
+        document.querySelector('#logFilterBtns button[data-log-filter="all"]').classList.add('active');
+        document.getElementById('logDetailSummary').innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Se încarcă detaliile...';
+        document.getElementById('logDetailTableBody').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i></td></tr>';
+        window.jQuery('#logDetailModal').modal('show');
+
+        const res = await apiFetch(URLS.logDetails.replace('__ID__', id));
+        if (!res.ok || !res.log) {
+            document.getElementById('logDetailSummary').innerHTML = `<span class="text-danger">${esc(res.message || 'Eroare la încărcarea logului.')}</span>`;
+            return;
+        }
+
+        const l = res.log;
+        document.getElementById('logDetailTitle').innerHTML = `<i class="fas fa-list-alt mr-1"></i> Log #${l.id} — ${esc(l.type)} (${esc(l.created_at)})`;
+        document.getElementById('logDetailSummary').innerHTML =
+            `<strong>Rezumat:</strong> ${esc(l.summary)} &nbsp;|&nbsp; Durată: <strong>${(Number(l.duration_ms || 0) / 1000).toFixed(1)}s</strong>` +
+            `<div class="mt-1">` +
+            `<span class="badge badge-success mr-1">Noi: ${l.created_count}</span>` +
+            `<span class="badge badge-info mr-1">Actualizate: ${l.updated_count}</span>` +
+            `<span class="badge badge-warning mr-1">Sărite: ${l.skipped_count}</span>` +
+            `<span class="badge badge-danger">Erori: ${l.error_count}</span></div>`;
+
+        currentLogItems = (l.details && Array.isArray(l.details.items)) ? l.details.items : [];
+        renderLogDetailItems();
+    });
+
+    document.getElementById('logFilterBtns').addEventListener('click', function(e) {
+        const btn = e.target.closest('button[data-log-filter]');
+        if (!btn) return;
+        document.querySelectorAll('#logFilterBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLogFilter = btn.getAttribute('data-log-filter');
+        renderLogDetailItems();
+    });
+    document.getElementById('logDetailSearch').addEventListener('input', renderLogDetailItems);
+
+    document.getElementById('btnClearLogs').addEventListener('click', async function() {
+        if (!confirm('Sigur dorești să ștergi tot istoricul de sincronizări și importuri?')) return;
+        const res = await apiFetch(URLS.logsClear, { method: 'DELETE' });
+        if (res.ok) {
+            showGlobalAlert('success', res.message);
+            loadMappingsTab();
+        }
+    });
 
     document.getElementById('tab-mappings-link').addEventListener('click', loadMappingsTab);
     document.getElementById('btnReloadMappings').addEventListener('click', loadMappingsTab);

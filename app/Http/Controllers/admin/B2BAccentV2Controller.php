@@ -421,6 +421,35 @@ class B2BAccentV2Controller extends Controller
     }
 
     /**
+     * AJAX: Return detailed per-product breakdown for a single sync/import log entry.
+     */
+    public function apiLogDetails(int $id): JsonResponse
+    {
+        $log = $this->b2b->getLogDetails($id);
+        if (!$log) {
+            return response()->json(['ok' => false, 'message' => 'Logul nu a fost găsit.'], 404);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'log' => $log,
+        ]);
+    }
+
+    /**
+     * AJAX: Clear sync/import logs history.
+     */
+    public function apiClearLogs(): JsonResponse
+    {
+        $deleted = $this->b2b->clearLogs();
+        return response()->json([
+            'ok' => true,
+            'deleted' => $deleted,
+            'message' => "Istoricul a fost curățat ({$deleted} intrări).",
+        ]);
+    }
+
+    /**
      * AJAX: Refresh B2B V2 caches.
      */
     public function apiRefreshCache(Request $request): JsonResponse

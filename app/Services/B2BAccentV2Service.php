@@ -394,6 +394,7 @@ class B2BAccentV2Service
             ? $options['active_mode']
             : 'stock_or_order';
 
+        $startedAt = microtime(true);
         $stockMap = $this->getStockMapSafe();
         $results = [];
 
@@ -441,6 +442,9 @@ class B2BAccentV2Service
                         continue;
                     }
 
+                    $oldPrice = (float) $existing->price;
+                    $oldActive = (int) $existing->active;
+
                     $existing->price = $price;
                     $existing->active = $active;
                     $existing->b2b_transaction_id = (int) ($item['transaction_id'] ?? $existing->b2b_transaction_id);
@@ -455,6 +459,8 @@ class B2BAccentV2Service
                             $existing->img = json_encode($dl['files']);
                             $existing->img_qty = count($dl['files']);
                             $imagesInfo = ', imagini: ' . count($dl['files']);
+                        } elseif (!empty($dl['failed'])) {
+                            $imagesInfo = ', FTP imagini eșuate: ' . count($dl['failed']);
                         }
                     }
 
@@ -463,11 +469,23 @@ class B2BAccentV2Service
                         $propsJson = $this->fetchProductPropertiesJson($code);
                         if ($propsJson !== null) {
                             $existing->product_info = $propsJson;
-                            $specsInfo = ', caracteristici actualizate';
+                            $specsInfo = ', +caracteristici';
                         }
                     }
 
                     $existing->save();
+
+                    $diffParts = [];
+                    if (abs($oldPrice - $price) >= 0.01) {
+                        $diffParts[] = 'preț: $' . number_format($oldPrice, 2) . ' → $' . number_format($price, 2);
+                    } else {
+                        $diffParts[] = 'preț: $' . number_format($price, 2) . ' (neschimbat)';
+                    }
+                    if ($oldActive !== $active) {
+                        $diffParts[] = 'activ: ' . ($oldActive ? 'DA' : 'NU') . ' → ' . ($active ? 'DA' : 'NU');
+                    } else {
+                        $diffParts[] = 'activ: ' . ($active ? 'DA' : 'NU');
+                    }
 
                     $results[] = [
                         'code' => $code,
@@ -475,17 +493,20 @@ class B2BAccentV2Service
                         'name' => $existing->name_ro,
                         'status' => 'updated',
                         'local_id' => $existing->id,
-                        'message' => 'Actualizat (preț: $' . number_format($price, 2) . ', activ: ' . ($active ? 'DA' : 'NU') . $imagesInfo . $specsInfo . ').',
+                        'message' => 'Actualizat (' . implode(', ', $diffParts) . $imagesInfo . $specsInfo . ').',
                     ];
                 } else {
                     $created = $this->createLocalProduct($item, $categoryId, $price, $active, $downloadImages, $forceImages, $fetchProperties);
+                    $imgWarn = ($created['images_total'] > $created['images_ok'])
+                        ? ' [FTP lipsă/eșuate: ' . ($created['images_total'] - $created['images_ok']) . ']'
+                        : '';
                     $results[] = [
                         'code' => $code,
                         'sku' => $created['product']->sku,
                         'name' => $created['product']->name_ro,
                         'status' => 'created',
                         'local_id' => $created['product']->id,
-                        'message' => 'Importat nou (preț: $' . number_format($price, 2) . ', imagini: ' . $created['images_ok'] . '/' . $created['images_total'] . ($created['specs_ok'] ? ', +caracteristici' : '') . ').',
+                        'message' => 'Importat nou (preț: $' . number_format($price, 2) . ', activ: ' . ($active ? 'DA' : 'NU') . ', imagini: ' . $created['images_ok'] . '/' . $created['images_total'] . $imgWarn . ($created['specs_ok'] ? ', +caracteristici' : ', fără caracteristici') . ').',
                     ];
                 }
             } catch (\Throwable $e) {
@@ -497,6 +518,34 @@ class B2BAccentV2Service
                 ];
             }
         }
+
+        // Record manual batch import in sync logs so user can inspect history & reasons
+        $cntCreated = count(array_filter($results, fn ($r) => $r['status'] === 'created'));
+        $cntUpdated = count(array_filter($results, fn ($r) => $r['status'] === 'updated'));
+        $cntSkipped = count(array_filter($results, fn ($r) => $r['status'] === 'skipped'));
+        $cntErrors = count(array_filter($results, fn ($r) => $r['status'] === 'error'));
+        $this->recordSyncLog([
+            'type' => 'manual_import',
+            'trigger' => 'manual',
+            'status' => $cntErrors > 0 ? 'error' : 'ok',
+            'folders_processed' => 1,
+            'created_count' => $cntCreated,
+            'updated_count' => $cntUpdated,
+            'skipped_count' => $cntSkipped,
+            'error_count' => $cntErrors,
+            'summary' => sprintf('Import manual (cat #%d): Noi: %d | Actualizate: %d | Sărite: %d | Erori: %d', $categoryId, $cntCreated, $cntUpdated, $cntSkipped, $cntErrors),
+            'details' => [
+                'items' => array_map(fn ($r) => [
+                    'code' => $r['code'] ?? 0,
+                    'sku' => $r['sku'] ?? '',
+                    'name' => $r['name'] ?? ('#' . ($r['code'] ?? '')),
+                    'local_id' => $r['local_id'] ?? null,
+                    'status' => $r['status'],
+                    'reason' => $r['message'] ?? '',
+                ], $results),
+            ],
+            'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+        ]);
 
         return $results;
     }
@@ -713,6 +762,25 @@ class B2BAccentV2Service
         $this->setSyncState('last_sync_at', now()->format('Y-m-d H:i:s'));
         $this->setSyncState('last_sync_summary', $summaryText);
 
+        $syncLogItems = array_map(function ($c) {
+            $parts = [];
+            if (abs($c['old_price'] - $c['new_price']) >= 0.01) {
+                $parts[] = 'Preț: $' . number_format($c['old_price'], 2) . ' → $' . number_format($c['new_price'], 2);
+            }
+            if ($c['old_active'] !== $c['new_active']) {
+                $parts[] = 'Activ: ' . ($c['old_active'] ? 'DA' : 'NU') . ' → ' . ($c['new_active'] ? 'DA' : 'NU');
+            }
+            $parts[] = 'Stoc B2B: qty=' . $c['qty'] . ', oqty=' . $c['oqty'];
+            return [
+                'code' => $c['b2b_code'],
+                'sku' => $c['sku'],
+                'name' => $c['name'],
+                'local_id' => $c['local_id'],
+                'status' => 'updated',
+                'reason' => implode(' | ', $parts),
+            ];
+        }, $changes);
+
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
         $this->recordSyncLog([
             'type' => 'stock_sync',
@@ -730,6 +798,7 @@ class B2BAccentV2Service
                 'price_changed' => $priceChanged,
                 'activated' => $activated,
                 'deactivated' => $deactivated,
+                'items' => $syncLogItems,
             ],
             'duration_ms' => $durationMs,
         ]);
@@ -783,6 +852,12 @@ class B2BAccentV2Service
         $totalSkipped = 0;
         $totalErrors = 0;
         $folderReports = [];
+        $logItems = [];
+        $addLogItem = function (array $entry) use (&$logItems) {
+            if (count($logItems) < 500) {
+                $logItems[] = $entry;
+            }
+        };
 
         if ($mappings->isEmpty()) {
             $summary = 'Nu există categorii B2B asociate cu auto-import activat.';
@@ -845,14 +920,20 @@ class B2BAccentV2Service
                     $price = $this->resolvePrice($item, $priceField);
                     $active = $this->resolveActive($item, $activeMode);
 
+                    $prodTitle = trim((string) ($item['hardshortnameRom'] ?? '')) ?: trim((string) ($item['hardname'] ?? ('#' . $code)));
+                    $prodSku = (string) ($item['hardnum'] ?? '');
+                    $folderLabel = $map->b2b_folder_name ?: ('#' . $folderCode);
+
                     try {
                         if ($existingMap->has($code)) {
                             /** @var Product $existing */
                             $existing = $existingMap->get($code);
                             $tx = (int) ($item['transaction_id'] ?? 0);
-                            $changed = abs((float) $existing->price - $price) >= 0.01
-                                || (int) $existing->active !== $active
-                                || ($tx > (int) ($existing->b2b_transaction_id ?? 0));
+                            $oldPrice = (float) $existing->price;
+                            $oldActive = (int) $existing->active;
+                            $isPriceDiff = abs($oldPrice - $price) >= 0.01;
+                            $isActiveDiff = $oldActive !== $active;
+                            $changed = $isPriceDiff || $isActiveDiff || ($tx > (int) ($existing->b2b_transaction_id ?? 0));
 
                             if ($changed) {
                                 $existing->price = $price;
@@ -862,21 +943,64 @@ class B2BAccentV2Service
                                 }
                                 $existing->save();
                                 $fUpdated++;
+
+                                $parts = [];
+                                if ($isPriceDiff) {
+                                    $parts[] = 'Preț: $' . number_format($oldPrice, 2) . ' → $' . number_format($price, 2);
+                                }
+                                if ($isActiveDiff) {
+                                    $parts[] = 'Activ: ' . ($oldActive ? 'DA' : 'NU') . ' → ' . ($active ? 'DA' : 'NU');
+                                }
+                                if (empty($parts)) {
+                                    $parts[] = 'Actualizat TX #' . $tx . ' (preț/stoc neschimbate)';
+                                }
+                                $addLogItem([
+                                    'code' => $code,
+                                    'sku' => $prodSku,
+                                    'name' => $prodTitle,
+                                    'local_id' => $existing->id,
+                                    'folder' => $folderLabel,
+                                    'status' => 'updated',
+                                    'reason' => implode(' | ', $parts),
+                                ]);
                             } else {
                                 $fSkipped++;
+                                $addLogItem([
+                                    'code' => $code,
+                                    'sku' => $prodSku,
+                                    'name' => $prodTitle,
+                                    'local_id' => $existing->id,
+                                    'folder' => $folderLabel,
+                                    'status' => 'skipped',
+                                    'reason' => 'Existent fără modificări (preț $' . number_format($price, 2) . ', activ ' . ($active ? 'DA' : 'NU') . ').',
+                                ]);
                             }
                         } else {
                             // Skip new products that are out of stock if option is enabled
                             if ($onlyAvailable) {
-                                $isAvail = ((int) ($item['qty'] ?? 0) > 0 || (int) ($item['oqty'] ?? 0) > 0)
-                                    && (int) ($item['inpricelist'] ?? 0) === 1;
+                                $qtyVal = (int) ($item['qty'] ?? 0);
+                                $oqtyVal = (int) ($item['oqty'] ?? 0);
+                                $inPrice = (int) ($item['inpricelist'] ?? 0);
+                                $isAvail = ($qtyVal > 0 || $oqtyVal > 0) && $inPrice === 1;
                                 if (!$isAvail) {
                                     $fSkipped++;
+                                    $why = $inPrice !== 1
+                                        ? 'Nu este în pricelist (inpricelist=0)'
+                                        : "Stoc 0 (qty={$qtyVal}, oqty={$oqtyVal}) — opțiunea «doar disponibile» e activă";
+                                    $addLogItem([
+                                        'code' => $code,
+                                        'sku' => $prodSku,
+                                        'name' => $prodTitle,
+                                        'local_id' => null,
+                                        'folder' => $folderLabel,
+                                        'status' => 'skipped',
+                                        'reason' => $why,
+                                    ]);
                                     continue;
                                 }
                             }
 
-                            $this->createLocalProduct(
+                            $created = $this->createLocalProduct(
                                 $item,
                                 $categoryId,
                                 $price,
@@ -886,10 +1010,32 @@ class B2BAccentV2Service
                                 $fetchProperties
                             );
                             $fCreated++;
+                            $imgNote = 'imagini: ' . $created['images_ok'] . '/' . $created['images_total'];
+                            if ($created['images_total'] > $created['images_ok']) {
+                                $imgNote .= ' (FTP lipsă: ' . ($created['images_total'] - $created['images_ok']) . ')';
+                            }
+                            $addLogItem([
+                                'code' => $code,
+                                'sku' => $prodSku,
+                                'name' => $prodTitle,
+                                'local_id' => $created['product']->id,
+                                'folder' => $folderLabel,
+                                'status' => 'created',
+                                'reason' => 'Importat nou (preț: $' . number_format($price, 2) . ', activ: ' . ($active ? 'DA' : 'NU') . ', ' . $imgNote . ($created['specs_ok'] ? ', +caracteristici' : '') . ').',
+                            ]);
                         }
                     } catch (\Throwable $e) {
                         $fErrors++;
                         Log::error('B2B V2 auto-import product error (' . $code . '): ' . $e->getMessage());
+                        $addLogItem([
+                            'code' => $code,
+                            'sku' => $prodSku,
+                            'name' => $prodTitle,
+                            'local_id' => null,
+                            'folder' => $folderLabel,
+                            'status' => 'error',
+                            'reason' => 'Eroare: ' . $e->getMessage(),
+                        ]);
                     }
                 }
 
@@ -937,7 +1083,10 @@ class B2BAccentV2Service
             'skipped_count' => $totalSkipped,
             'error_count' => $totalErrors,
             'summary' => $summary,
-            'details' => $folderReports,
+            'details' => [
+                'folders' => $folderReports,
+                'items' => $logItems,
+            ],
             'duration_ms' => $durationMs,
         ]);
 
@@ -1055,6 +1204,35 @@ class B2BAccentV2Service
                 ];
             })
             ->all();
+    }
+
+    public function getLogDetails(int $id): ?array
+    {
+        $row = DB::table('b2b_v2_sync_logs')->where('id', $id)->first();
+        if (!$row) {
+            return null;
+        }
+        $details = $row->details ? json_decode($row->details, true) : [];
+        return [
+            'id' => (int) $row->id,
+            'type' => $row->type,
+            'trigger' => $row->trigger,
+            'status' => $row->status,
+            'folders_processed' => (int) $row->folders_processed,
+            'created_count' => (int) $row->created_count,
+            'updated_count' => (int) $row->updated_count,
+            'skipped_count' => (int) $row->skipped_count,
+            'error_count' => (int) $row->error_count,
+            'summary' => $row->summary,
+            'details' => is_array($details) ? $details : [],
+            'duration_ms' => (int) $row->duration_ms,
+            'created_at' => $row->created_at,
+        ];
+    }
+
+    public function clearLogs(): int
+    {
+        return DB::table('b2b_v2_sync_logs')->delete();
     }
 
     private function notifyTelegram(string $message): void

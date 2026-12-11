@@ -376,6 +376,8 @@ Route::middleware('auth')->prefix('admincp/b2b-v2')->name('b2b_v2.')->group(func
     Route::post('/api/mapping/toggle', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiToggleMappingAutoImport'])->name('api.mapping_toggle');
     Route::post('/api/settings', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiSaveSettings'])->name('api.settings');
     Route::post('/api/auto-import', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiRunAutoImport'])->name('api.auto_import');
+    Route::get('/api/logs/{id}', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiLogDetails'])->name('api.log_details');
+    Route::delete('/api/logs', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiClearLogs'])->name('api.logs_clear');
     Route::post('/api/import-batch', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiImportBatch'])->name('api.import_batch');
     Route::post('/api/search', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiSearchProduct'])->name('api.search');
     Route::post('/api/sync', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiSyncIncremental'])->name('api.sync');
