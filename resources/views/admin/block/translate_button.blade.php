@@ -26,9 +26,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 var roEl = document.querySelector('[name="' + roField + '"]');
                 var ruEl = document.querySelector('[name="' + ruField + '"]');
                 if (roEl && ruEl) {
-                    // Verificăm dacă e TinyMCE
+                    // Verificăm dacă e CKEditor 5 sau TinyMCE
                     var roValue = '';
-                    if (typeof tinymce !== 'undefined' && tinymce.get(roEl.id)) {
+                    if (window.ckEditors && roEl.id && window.ckEditors[roEl.id]) {
+                        roValue = window.ckEditors[roEl.id].getData();
+                    } else if (typeof tinymce !== 'undefined' && tinymce.get(roEl.id)) {
                         roValue = tinymce.get(roEl.id).getContent();
                     } else {
                         roValue = roEl.value;
@@ -69,8 +71,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     var ruField = foundFields[roField];
                     var ruEl = document.querySelector('[name="' + ruField + '"]');
                     if (ruEl) {
-                        // Verificăm dacă e TinyMCE
-                        if (typeof tinymce !== 'undefined' && tinymce.get(ruEl.id)) {
+                        // Verificăm dacă e CKEditor 5 sau TinyMCE
+                        if (window.ckEditors && ruEl.id && window.ckEditors[ruEl.id]) {
+                            window.ckEditors[ruEl.id].setData(data.translated[roField]);
+                        } else if (typeof tinymce !== 'undefined' && tinymce.get(ruEl.id)) {
                             tinymce.get(ruEl.id).setContent(data.translated[roField]);
                         } else {
                             ruEl.value = data.translated[roField];

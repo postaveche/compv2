@@ -27,10 +27,10 @@
     <link rel="stylesheet" href="/admin/plugins/summernote/summernote-bs4.min.css">
     <style type="text/css">
         .ck-editor__editable_inline{
-           height: 500px;
+           min-height: 240px;
         }
         .ck-source-editing-area{
-            height: 500px;
+            min-height: 240px;
         }
         /* Fix pentru footer - forțează content-wrapper să ocupe spațiul necesar */
         .content-wrapper {
@@ -94,7 +94,6 @@
     </style>
 {{--    <script src="https://cdn.jsdelivr.net/npm/ckeditor5-classic-free-full-feature@35.4.1/build/ckeditor.min.js"></script>--}}
     <script src="https://cdn.ckeditor.com/ckeditor5/41.0.0/classic/ckeditor.js"></script>
-    <x-head.tinymce-config/>
 </head>
 <body class="hold-transition sidebar-mini layout-fixed">
 <div class="wrapper">
@@ -297,15 +296,24 @@
 <!-- AdminLTE dashboard demo (This is only for demo purposes) -->
 <script src="/admin/dist/js/pages/dashboard.js"></script>
 <script>
-    ClassicEditor
-        .create( document.querySelector( '#comp_editor' ), {
-            ckfinder:{
-                uploadUrl:"{{route('ckeditor.upload', ['_token'=>csrf_token()])}}",
-            },
-        })
-        .catch( error => {
-            console.error( error );
-        } );
+    window.ckEditors = window.ckEditors || {};
+    document.querySelectorAll('#comp_editor, #compeditor, #compeditor_ro, #compeditor_ru').forEach(function (el) {
+        if (!el) return;
+        ClassicEditor
+            .create(el, {
+                ckfinder: {
+                    uploadUrl: "{{ route('ckeditor.upload', ['_token' => csrf_token()]) }}",
+                },
+            })
+            .then(function (editor) {
+                if (el.id) {
+                    window.ckEditors[el.id] = editor;
+                }
+            })
+            .catch(function (error) {
+                console.error(error);
+            });
+    });
 </script>
 </body>
 </html>
