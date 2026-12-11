@@ -558,6 +558,7 @@
                 .then(function(data) {
                     if (data && data.ok) {
                         container.innerHTML = data.html;
+                        if (window.syncCompToolsUI) window.syncCompToolsUI();
                         var numEl = document.getElementById('catTotalNumber');
                         if (numEl) numEl.textContent = data.total;
                         if (window.history && window.history.replaceState) {

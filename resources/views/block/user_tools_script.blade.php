@@ -230,12 +230,6 @@
         }
     });
 
-    // Re-sync whenever AJAX replaces product grid
-    if (typeof MutationObserver !== 'undefined') {
-        var obs = new MutationObserver(function() { syncUI(); });
-        obs.observe(document.body, { childList: true, subtree: true });
-    }
-
     syncUI();
 })();
 </script>
