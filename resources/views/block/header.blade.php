@@ -30,14 +30,12 @@
             <a href="/{{session('locale')}}" title="CompMD"><img src="/logo.png" alt="Comp.MD"></a>
         </div>
         <div class="header-tools-links">
-            <a href="{{ route('locale.compare', $hdrLoc) }}" class="header-tool-pill cmp" title="@lang('tools.compare')">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2z"/></svg>
-                <span class="ht-label">@lang('tools.compare_short')</span>
+            <a href="{{ route('locale.compare', $hdrLoc) }}" class="header-tool-icon cmp" title="@lang('tools.compare')" aria-label="@lang('tools.compare')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" fill="currentColor" viewBox="0 0 16 16"><path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2z"/></svg>
                 <span class="header-tool-badge {{ $hdrCmpCount === 0 ? 'zero' : '' }}" id="headerCompareBadge">{{ $hdrCmpCount }}</span>
             </a>
-            <a href="{{ route('locale.wishlist', $hdrLoc) }}" class="header-tool-pill wish" title="@lang('tools.wishlist')">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
-                <span class="ht-label">@lang('tools.wishlist_short')</span>
+            <a href="{{ route('locale.wishlist', $hdrLoc) }}" class="header-tool-icon wish" title="@lang('tools.wishlist')" aria-label="@lang('tools.wishlist')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
                 <span class="header-tool-badge {{ $hdrWishCount === 0 ? 'zero' : '' }}" id="headerWishlistBadge">{{ $hdrWishCount }}</span>
             </a>
         </div>

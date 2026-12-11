@@ -76,58 +76,60 @@
 .header-tools-links {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin-left: auto;
     flex-shrink: 0;
 }
-.header-tool-pill {
+.header-tool-icon {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
-    border-radius: 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    color: #334155 !important;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: transparent;
+    color: #475569 !important;
     text-decoration: none !important;
-    font-size: 0.84rem;
-    font-weight: 600;
-    transition: all 0.15s;
+    transition: background 0.15s, color 0.15s, transform 0.15s;
 }
-.header-tool-pill:hover {
-    border-color: #ff6b35;
-    background: #fff7f4;
+.header-tool-icon:hover {
+    background: rgba(15, 23, 42, 0.06);
     color: #ff6b35 !important;
+    transform: translateY(-1px);
 }
-.header-tool-pill.wish:hover {
-    border-color: #ef4444;
-    background: #fef2f2;
-    color: #dc2626 !important;
+.header-tool-icon.wish:hover {
+    background: rgba(225, 29, 72, 0.08);
+    color: #e11d48 !important;
 }
 .header-tool-badge {
+    position: absolute;
+    top: 3px;
+    right: 2px;
     background: #ff6b35;
     color: #fff;
+    border: 2px solid #fff;
     border-radius: 999px;
-    padding: 0 6px;
-    font-size: 0.72rem;
+    padding: 0 4px;
+    font-size: 0.66rem;
     font-weight: 700;
-    min-width: 19px;
-    text-align: center;
-    line-height: 18px;
+    min-width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
 }
-.header-tool-pill.wish .header-tool-badge { background: #e11d48; }
-.header-tool-badge.zero { background: #e2e8f0 !important; color: #64748b !important; }
+.header-tool-icon.wish .header-tool-badge { background: #e11d48; }
+.header-tool-badge.zero { display: none; }
 @media (max-width: 767px) {
     .header-main-row .logo img {
         max-height: 44px;
         width: auto;
     }
-    .header-tool-pill {
-        padding: 7px 9px;
-        gap: 5px;
-    }
-    .header-tool-pill .ht-label {
-        display: none;
+    .header-tool-icon {
+        width: 38px;
+        height: 38px;
     }
 }
 
