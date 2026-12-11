@@ -274,9 +274,9 @@ class ProductFilterService
             $query->where('active', 1);
         }
 
-        // Price filter (user enters MDL -> convert to base USD for SQL)
-        $priceMinMdl = $request->filled('price_min') ? max(0, (int) $request->input('price_min')) : null;
-        $priceMaxMdl = $request->filled('price_max') ? max(0, (int) $request->input('price_max')) : null;
+        // Price filter (bounded 0..10,000,000 MDL -> convert to base USD for SQL)
+        $priceMinMdl = $request->filled('price_min') ? min(10000000, max(0, (int) $request->input('price_min'))) : null;
+        $priceMaxMdl = $request->filled('price_max') ? min(10000000, max(0, (int) $request->input('price_max'))) : null;
 
         if ($priceMinMdl !== null || $priceMaxMdl !== null) {
             $curs = DB::table('curses')->latest()->first();
@@ -296,18 +296,22 @@ class ProductFilterService
             }
         }
 
-        // Dynamic attribute filters (OR within same attr_key, AND across different attr_keys)
+        // Dynamic attribute filters (bounded to max 10 filter groups and 20 values each to prevent query abuse)
         $cleanSelected = [];
         if (Schema::hasTable('product_attributes')) {
-            foreach ($selectedAttrs as $attrKey => $values) {
-                $safeKey = Str::slug((string) $attrKey);
+            foreach (array_slice($selectedAttrs, 0, 10, true) as $attrKey => $values) {
+                $safeKey = mb_substr(Str::slug((string) $attrKey), 0, 100);
                 if ($safeKey === '') {
                     continue;
                 }
                 if (!is_array($values)) {
                     $values = [$values];
                 }
-                $normValues = array_values(array_filter(array_map(fn ($v) => trim((string) $v), $values)));
+                $normValues = array_slice(
+                    array_values(array_filter(array_map(fn ($v) => mb_substr(trim((string) $v), 0, 160), $values))),
+                    0,
+                    20
+                );
                 if (empty($normValues)) {
                     continue;
                 }

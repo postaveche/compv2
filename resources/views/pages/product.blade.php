@@ -279,6 +279,8 @@
             </div>
             <div id="qoAlert" style="display:none;" class="mb-2"></div>
             <form id="quickOrderForm">
+                <input type="text" id="qoWebsite" name="website" value="" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" aria-hidden="true">
+                <input type="hidden" id="qoFormTs" value="0">
                 <div class="mb-2">
                     <input type="tel" id="qoPhone" class="qo-input" placeholder="@lang('product.your_phone')" required>
                 </div>
@@ -792,6 +794,7 @@
     function closePhonePopup() { document.getElementById('phonePopup').classList.remove('open'); }
 
     function openQuickOrderModal() {
+        document.getElementById('qoFormTs').value = Math.floor(Date.now() / 1000);
         document.getElementById('quickOrderModal').classList.add('open');
         document.getElementById('qoPhone').focus();
     }
@@ -850,6 +853,8 @@
                 phone: document.getElementById('qoPhone').value.trim(),
                 name: document.getElementById('qoName').value.trim(),
                 comment: document.getElementById('qoComment').value.trim(),
+                website: document.getElementById('qoWebsite').value,
+                form_ts: parseInt(document.getElementById('qoFormTs').value || '0', 10),
                 url: window.location.href
             })
         })

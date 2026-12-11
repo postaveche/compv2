@@ -384,5 +384,5 @@ Route::middleware('auth')->prefix('admincp/b2b-v2')->name('b2b_v2.')->group(func
     Route::post('/api/refresh-cache', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiRefreshCache'])->name('api.refresh_cache');
 });
 
-// Comanda rapida produs (Telegram, rate-limited)
-Route::post('/product/quick-order', [\App\Http\Controllers\ProductsController::class, 'quickOrder'])->middleware('throttle:10,1')->name('product.quick_order');
+// Comanda rapida produs (Telegram, rate-limited anti-spam)
+Route::post('/product/quick-order', [\App\Http\Controllers\ProductsController::class, 'quickOrder'])->middleware('throttle:5,1')->name('product.quick_order');

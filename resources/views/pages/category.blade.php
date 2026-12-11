@@ -516,13 +516,19 @@
             }
             var pMin = document.getElementById('filterPriceMin');
             if (pMin && pMin.value) {
-                count++;
-                html += '<span class="cat-chip">@lang("filters.from") ' + pMin.value + ' MDL <button type="button" data-clear-field="price_min">&times;</button></span>';
+                var minInt = parseInt(pMin.value, 10);
+                if (!isNaN(minInt) && minInt >= 0) {
+                    count++;
+                    html += '<span class="cat-chip">@lang("filters.from") ' + minInt + ' MDL <button type="button" data-clear-field="price_min">&times;</button></span>';
+                }
             }
             var pMax = document.getElementById('filterPriceMax');
             if (pMax && pMax.value) {
-                count++;
-                html += '<span class="cat-chip">@lang("filters.to") ' + pMax.value + ' MDL <button type="button" data-clear-field="price_max">&times;</button></span>';
+                var maxInt = parseInt(pMax.value, 10);
+                if (!isNaN(maxInt) && maxInt >= 0) {
+                    count++;
+                    html += '<span class="cat-chip">@lang("filters.to") ' + maxInt + ' MDL <button type="button" data-clear-field="price_max">&times;</button></span>';
+                }
             }
             form.querySelectorAll('input[type="checkbox"][name^="f["]:checked').forEach(function(chk) {
                 count++;

@@ -108,13 +108,38 @@ class ProductsController extends Controller
 
     public function quickOrder(Request $request)
     {
+        // Anti-spam 1: Honeypot field (humans never fill this hidden input)
+        if (trim((string) $request->input('website', '')) !== '') {
+            return response()->json([
+                'ok' => true,
+                'message' => __('product.order_sent'),
+            ]);
+        }
+
+        // Anti-spam 2: Minimum human interaction delay (2 seconds from modal open)
+        $openedAt = (int) $request->input('form_ts', 0);
+        if ($openedAt > 0 && (time() - $openedAt) < 2) {
+            return response()->json([
+                'ok' => false,
+                'message' => __('product.order_error'),
+            ], 422);
+        }
+
         $validated = $request->validate([
             'product_id' => 'required|integer|exists:product,id',
-            'phone' => 'required|string|min:6|max:30',
+            'phone' => ['required', 'string', 'min:6', 'max:30', 'regex:/^[0-9+\-\s\(\)]+$/'],
             'name' => 'nullable|string|max:100',
             'comment' => 'nullable|string|max:400',
             'url' => 'nullable|string|max:500',
         ]);
+
+        // Ensure at least 6 actual digits in phone number
+        if (strlen(preg_replace('/\D/', '', $validated['phone'])) < 6) {
+            return response()->json([
+                'ok' => false,
+                'message' => __('product.order_error'),
+            ], 422);
+        }
 
         $product = Product::findOrFail($validated['product_id']);
         $priceData = self::calculatePrice($product->price);
