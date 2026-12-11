@@ -61,38 +61,75 @@
 .buy-tool-btn.wish.is-active { background: #fef2f2; border-color: #ef4444; color: #dc2626; }
 .buy-tool-btn.cmp.is-active { background: #fff7f4; border-color: #ff6b35; color: #ff6b35; }
 
+.header-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+.header-main-row .logo {
+    margin: 0;
+    flex-shrink: 0;
+}
 .header-tools-links {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-left: auto;
+    flex-shrink: 0;
 }
 .header-tool-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
-    color: inherit !important;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155 !important;
     text-decoration: none !important;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 600;
-    transition: background 0.15s;
+    transition: all 0.15s;
 }
-.header-tool-pill:hover { background: rgba(255, 107, 53, 0.2); }
+.header-tool-pill:hover {
+    border-color: #ff6b35;
+    background: #fff7f4;
+    color: #ff6b35 !important;
+}
+.header-tool-pill.wish:hover {
+    border-color: #ef4444;
+    background: #fef2f2;
+    color: #dc2626 !important;
+}
 .header-tool-badge {
     background: #ff6b35;
     color: #fff;
     border-radius: 999px;
     padding: 0 6px;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    min-width: 18px;
+    min-width: 19px;
     text-align: center;
-    line-height: 17px;
+    line-height: 18px;
 }
-.header-tool-badge.zero { background: rgba(148, 163, 184, 0.35); color: inherit; }
+.header-tool-pill.wish .header-tool-badge { background: #e11d48; }
+.header-tool-badge.zero { background: #e2e8f0 !important; color: #64748b !important; }
+@media (max-width: 767px) {
+    .header-main-row .logo img {
+        max-height: 44px;
+        width: auto;
+    }
+    .header-tool-pill {
+        padding: 7px 9px;
+        gap: 5px;
+    }
+    .header-tool-pill .ht-label {
+        display: none;
+    }
+}
 
 .comp-tools-toast {
     position: fixed;
