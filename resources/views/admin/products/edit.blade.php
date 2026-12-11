@@ -62,10 +62,34 @@
                             <input type="text" value="{{$produs['sku']}}" class="form-control" id="sku" name="sku"
                                    placeholder="SKU Produs" required>
                         </div>
+                        @php
+                            $existingImages = json_decode($produs['img'] ?? '[]', true);
+                            if (!is_array($existingImages)) $existingImages = [];
+                        @endphp
                         <div class="form-group">
-                            <label>Imagini</label>
+                            <label>Imagini produs ({{ count($existingImages) }})</label>
+                            @if(count($existingImages) > 0)
+                                <div class="d-flex flex-wrap mb-2" style="gap:10px;">
+                                    @foreach($existingImages as $imgName)
+                                        <div class="border rounded p-1 text-center bg-light" style="width:110px;">
+                                            <img src="{{ Storage::url('public/products/' . $imgName) }}" alt="" style="width:96px;height:76px;object-fit:contain;display:block;margin:0 auto 4px;">
+                                            <label class="small text-danger mb-0" style="cursor:pointer;">
+                                                <input type="checkbox" name="delete_images[]" value="{{ $imgName }}"> Șterge
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="text-muted small mb-2">Acest produs nu are imagini încărcate.</div>
+                            @endif
                             <input class="form-control" type="file" id="uploadimg" name="uploadimg[]"
-                                   accept=".jpg,.gif,.png" multiple>
+                                   accept=".jpg,.jpeg,.gif,.png,.webp" multiple>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" id="replaceImages" name="replace_images" value="1">
+                                <label class="form-check-label small text-muted" for="replaceImages">
+                                    Înlocuiește toate imaginile existente cu cele noi (altfel se adaugă la cele existente)
+                                </label>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label>Descrierea Produsului RO</label>
@@ -110,17 +134,19 @@
                         <div class="form-group">
                             <label>Starea produsului: </label>
                             <select class="form-select" aria-label="Starea produsului:" name="active">
-                                <option value="1">Activat</option>
-                                <option value="0">Dezactivat</option>
+                                <option value="1" {{ (int)$produs['active'] === 1 ? 'selected' : '' }}>Activat</option>
+                                <option value="0" {{ (int)$produs['active'] === 0 ? 'selected' : '' }}>Dezactivat</option>
                             </select>
                         </div>
                     </div>
                     <div class="card-footer">
                         <button type="submit" class="btn btn-sm btn-info"><i class="fas fa-save"></i> Editează</button>
-                        <a class="btn btn-info btn-sm" href="{{route('single_update_info', $produs['b2b_code'])}}">
-                            <i class="fas fa-cloud-download-alt"></i>
-                            Update Info
-                        </a>
+                        @if(!empty($produs['b2b_code']))
+                            <a class="btn btn-info btn-sm" href="{{route('single_update_info', $produs['b2b_code'])}}">
+                                <i class="fas fa-cloud-download-alt"></i>
+                                Update Info
+                            </a>
+                        @endif
                     </div>
                 </form>
             </div>

@@ -124,8 +124,7 @@ class AdminProductController extends Controller
      */
     public function update(Request $request, $id)
     {
-        //dd($request);
-        $product = Product::where('id', $id)->first();
+        $product = Product::findOrFail($id);
         $product->name = $request->name;
         $product->name_ro = $request->name_ro;
         $product->name_ru = $request->name_ru;
@@ -140,11 +139,60 @@ class AdminProductController extends Controller
         $product->category_id = $request->category_id;
         $product->user_id = $request->user_id;
         $product->active = $request->active;
+
+        // Gestionare imagini: păstrare / ștergere / încărcare imagini noi
+        $currentImages = json_decode($product->img, true);
+        if (!is_array($currentImages)) {
+            $currentImages = [];
+        }
+
+        $deleteImages = $request->input('delete_images', []);
+        if (is_array($deleteImages) && !empty($deleteImages)) {
+            foreach ($deleteImages as $imgToDelete) {
+                $safeName = basename((string) $imgToDelete);
+                $imagePath = storage_path('app/public/products/' . $safeName);
+                if (file_exists($imagePath)) {
+                    @unlink($imagePath);
+                }
+                $currentImages = array_values(array_filter($currentImages, fn ($img) => $img !== $safeName));
+            }
+        }
+
+        if ($request->hasFile('uploadimg')) {
+            if ($request->boolean('replace_images')) {
+                foreach ($currentImages as $oldImg) {
+                    $oldPath = storage_path('app/public/products/' . basename((string) $oldImg));
+                    if (file_exists($oldPath)) {
+                        @unlink($oldPath);
+                    }
+                }
+                $currentImages = [];
+            }
+
+            $files = $request->file('uploadimg');
+            if (!is_array($files)) {
+                $files = [$files];
+            }
+
+            $ts = time();
+            $idx = 1;
+            foreach ($files as $file) {
+                if (!$file || !$file->isValid()) {
+                    continue;
+                }
+                $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+                $filename = 'prod_' . $product->id . '_' . $ts . '_' . $idx . '.' . $ext;
+                $file->storeAs('public/products', $filename);
+                $currentImages[] = $filename;
+                $idx++;
+            }
+        }
+
+        $product->img = json_encode(array_values($currentImages));
+        $product->img_qty = count($currentImages);
         $product->save();
 
         return redirect()->route('products.index')->with('success', 'Produsul a fost editat cu succes!!!');
-
-
     }
 
     /**
