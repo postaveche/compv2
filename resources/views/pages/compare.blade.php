@@ -41,7 +41,7 @@
                             @php
                                 $thumb = \App\Http\Controllers\CategoryController::produs_thumb($p->id);
                                 $thumbSrc = \App\Http\Controllers\CategoryController::product_img_url($thumb, '@300');
-                                $priceMdl = \App\Http\Controllers\CategoryController::category_price($p->price);
+                                $priceMdl = \App\Http\Controllers\CategoryController::category_price($p);
                                 $pName = $loc === 'ru' ? ($p->name_ru ?: $p->name) : ($p->name_ro ?: $p->name);
                                 $pUrl = '/' . $loc . '/product/' . $p->slug;
                             @endphp

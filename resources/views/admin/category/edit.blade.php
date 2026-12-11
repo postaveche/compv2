@@ -187,6 +187,25 @@
                                     </div>
                                 </div>
 
+                                <div class="form-group">
+                                    <label for="price_percent" class="font-weight-bold small">Adaos preț categorie (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.1" min="0" max="500" value="{{ old('price_percent', $cat->price_percent !== null ? rtrim(rtrim(number_format((float)$cat->price_percent, 2, '.', ''), '0'), '.') : '') }}" class="form-control" id="price_percent" name="price_percent" placeholder="Gol = Preț Online B2B / moștenire">
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted d-block mt-1">
+                                        @if($cat->price_percent !== null)
+                                            Activ acum: <b class="text-primary">+{{ rtrim(rtrim(number_format((float)$cat->price_percent, 2, '.', ''), '0'), '.') }}%</b> (setat direct; se propagă și la subcategoriile fără procent propriu).
+                                        @elseif(!empty($parentPriceInfo['percent']))
+                                            Activ acum: <b class="text-info">+{{ rtrim(rtrim(number_format((float)$parentPriceInfo['percent'], 2, '.', ''), '0'), '.') }}%</b> (moștenit recursiv din <b>{{ $parentPriceInfo['source_category_name'] }}</b>).
+                                        @else
+                                            Activ acum: <b class="text-success">Preț Online Recomandat B2B (MDL)</b>. Completează un procent doar dacă vrei calcul procentual din prețul USD.
+                                        @endif
+                                    </small>
+                                </div>
+
                                 <div class="form-group mb-0">
                                     <label for="b2b_code" class="font-weight-bold small">Cod B2B (opțional, V1)</label>
                                     <input type="number" value="{{ old('b2b_code', $cat->b2b_code) }}" class="form-control form-control-sm" id="b2b_code" name="b2b_code" placeholder="Ex: 22151">

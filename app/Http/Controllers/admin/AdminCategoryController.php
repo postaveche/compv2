@@ -5,6 +5,7 @@ namespace App\Http\Controllers\admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\PricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -48,6 +49,7 @@ class AdminCategoryController extends Controller
             $cat->_products_total = $cnt ? (int) $cnt->total : 0;
             $cat->_products_active = $cnt ? (int) $cnt->active_count : 0;
             $cat->_b2b_mappings = $b2bMappings->get($cat->id, collect());
+            $cat->_price_info = PricingService::getEffectiveCategoryPercentInfo((int) $cat->id);
         }
 
         $stats = [
@@ -118,6 +120,7 @@ class AdminCategoryController extends Controller
             'full_desc_ru' => 'nullable|string',
             'subcat' => 'required|string|max:10',
             'active' => 'nullable|boolean',
+            'price_percent' => 'nullable|numeric|min:0|max:500',
             'b2b_code' => 'nullable|integer|min:1',
         ]);
 
@@ -140,8 +143,12 @@ class AdminCategoryController extends Controller
         $category->full_desc_ru = $validated['full_desc_ru'] ?? null;
         $category->subcat = $subcat;
         $category->active = $request->boolean('active', true) ? 1 : 0;
+        $category->price_percent = ($request->filled('price_percent'))
+            ? round((float) $validated['price_percent'], 2)
+            : null;
         $category->b2b_code = $validated['b2b_code'] ?? null;
         $category->save();
+        PricingService::clearCache();
 
         return redirect()->route('category.index')->with('success', 'Categoria a fost adăugată cu succes!');
     }
@@ -167,8 +174,12 @@ class AdminCategoryController extends Controller
             : collect();
 
         $productsCount = Product::where('category_id', $cat->id)->count();
+        $effectivePriceInfo = PricingService::getEffectiveCategoryPercentInfo((int) $cat->id);
+        $parentPriceInfo = ((int) $cat->subcat > 0)
+            ? PricingService::getEffectiveCategoryPercentInfo((int) $cat->subcat)
+            : ['percent' => null, 'inherited' => false, 'source_category_id' => null, 'source_category_name' => null];
 
-        return view('admin.category.edit', compact('cat', 'categories', 'b2bMappings', 'productsCount'));
+        return view('admin.category.edit', compact('cat', 'categories', 'b2bMappings', 'productsCount', 'effectivePriceInfo', 'parentPriceInfo'));
     }
 
     public function update(Request $request, Category $category)
@@ -187,6 +198,7 @@ class AdminCategoryController extends Controller
             'full_desc_ru' => 'nullable|string',
             'subcat' => 'required|string|max:10',
             'active' => 'nullable|boolean',
+            'price_percent' => 'nullable|numeric|min:0|max:500',
             'b2b_code' => 'nullable|integer|min:1',
         ]);
 
@@ -219,8 +231,12 @@ class AdminCategoryController extends Controller
         $category->full_desc_ru = $validated['full_desc_ru'] ?? null;
         $category->subcat = $subcat;
         $category->active = $request->boolean('active') ? 1 : 0;
+        $category->price_percent = ($request->filled('price_percent'))
+            ? round((float) $validated['price_percent'], 2)
+            : null;
         $category->b2b_code = $validated['b2b_code'] ?? null;
         $category->save();
+        PricingService::clearCache();
 
         return redirect()->route('category.index')->with('success', 'Categoria a fost modificată cu succes!');
     }
@@ -247,6 +263,7 @@ class AdminCategoryController extends Controller
         }
 
         $cat->delete();
+        PricingService::clearCache();
         return redirect()->back()->with('success', 'Categoria a fost ștearsă cu succes!');
     }
 }

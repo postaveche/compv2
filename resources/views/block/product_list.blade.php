@@ -4,7 +4,7 @@
             $cardLocale = session('locale', 'ro');
             $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']);
             $thumbSrc = \App\Http\Controllers\CategoryController::product_img_url($thumb, '@300');
-            $priceMdl = \App\Http\Controllers\CategoryController::category_price($product['price']);
+            $priceMdl = \App\Http\Controllers\CategoryController::category_price($product);
             $cardTitle = $cardLocale === 'ru'
                 ? ($product['name_ru'] ?: $product['name'])
                 : ($product['name_ro'] ?: $product['name']);

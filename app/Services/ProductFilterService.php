@@ -173,8 +173,9 @@ class ProductFilterService
             ];
         }
 
-        $productIds = Product::whereIn('category_id', $categoryIds)->pluck('id')->all();
-        if (empty($productIds)) {
+        $productsForPrice = Product::whereIn('category_id', $categoryIds)
+            ->get(['id', 'category_id', 'price', 'b2b_price', 'b2b_dprice1', 'b2b_price1', 'b2b_onlineprice']);
+        if ($productsForPrice->isEmpty()) {
             return [
                 'price_min_mdl' => 0,
                 'price_max_mdl' => 0,
@@ -182,11 +183,24 @@ class ProductFilterService
             ];
         }
 
-        // Price range in MDL
-        $minUsd = Product::whereIn('id', $productIds)->where('price', '>', 0)->min('price');
-        $maxUsd = Product::whereIn('id', $productIds)->where('price', '>', 0)->max('price');
-        $minCalc = $minUsd ? ProductsController::calculatePrice($minUsd) : ['price_mdl' => 0];
-        $maxCalc = $maxUsd ? ProductsController::calculatePrice($maxUsd) : ['price_mdl' => 0];
+        $productIds = $productsForPrice->pluck('id')->all();
+
+        // Price range in MDL (using exact PricingService rules: category % or b2b_onlineprice)
+        $minMdl = null;
+        $maxMdl = null;
+        foreach ($productsForPrice as $p) {
+            $res = PricingService::resolveProductPrice($p);
+            $mdl = (int) ($res['price_mdl'] ?? 0);
+            if ($mdl <= 0) {
+                continue;
+            }
+            if ($minMdl === null || $mdl < $minMdl) {
+                $minMdl = $mdl;
+            }
+            if ($maxMdl === null || $mdl > $maxMdl) {
+                $maxMdl = $mdl;
+            }
+        }
 
         // Aggregate attributes for products in this category
         $raw = DB::table('product_attributes')
@@ -253,8 +267,8 @@ class ProductFilterService
         $groups = array_slice($groups, 0, 10);
 
         return [
-            'price_min_mdl' => (int) ($minCalc['price_mdl'] ?? 0),
-            'price_max_mdl' => (int) ($maxCalc['price_mdl'] ?? 0),
+            'price_min_mdl' => (int) ($minMdl ?? 0),
+            'price_max_mdl' => (int) ($maxMdl ?? 0),
             'groups' => $groups,
         ];
     }
@@ -262,7 +276,7 @@ class ProductFilterService
     /**
      * Apply request filters & sorting to a Product Eloquent query.
      */
-    public function applyFilters($query, Request $request): array
+    public function applyFilters($query, Request $request, array $categoryIds = []): array
     {
         $selectedAttrs = $request->input('f', []);
         if (!is_array($selectedAttrs)) {
@@ -274,26 +288,17 @@ class ProductFilterService
             $query->where('active', 1);
         }
 
-        // Price filter (bounded 0..10,000,000 MDL -> convert to base USD for SQL)
+        // Price filter (bounded 0..10,000,000 MDL -> uses exact effective MDL SQL expression)
         $priceMinMdl = $request->filled('price_min') ? min(10000000, max(0, (int) $request->input('price_min'))) : null;
         $priceMaxMdl = $request->filled('price_max') ? min(10000000, max(0, (int) $request->input('price_max'))) : null;
 
-        if ($priceMinMdl !== null || $priceMaxMdl !== null) {
-            $curs = DB::table('curses')->latest()->first();
-            $siteSettings = DB::table('settings')->latest()->first();
-            $usdRate = ($curs && (float) $curs->usd_sell > 0) ? (float) $curs->usd_sell : 18.0;
-            $percent = ($siteSettings && (float) $siteSettings->price_procent > 0) ? (float) $siteSettings->price_procent : 15.0;
-            $markup = 1 + ($percent / 100);
+        $mdlExpr = $this->buildEffectiveMdlSql($categoryIds);
 
-            if ($priceMinMdl !== null && $priceMinMdl > 0) {
-                // Use 20% conservative upper markup so we don't accidentally exclude <$100 items
-                $minUsd = $priceMinMdl / ($usdRate * max($markup, 1.20));
-                $query->where('price', '>=', round($minUsd, 2));
-            }
-            if ($priceMaxMdl !== null && $priceMaxMdl > 0) {
-                $maxUsd = $priceMaxMdl / ($usdRate * $markup);
-                $query->where('price', '<=', round($maxUsd, 2));
-            }
+        if ($priceMinMdl !== null && $priceMinMdl > 0) {
+            $query->whereRaw("({$mdlExpr}) >= ?", [$priceMinMdl]);
+        }
+        if ($priceMaxMdl !== null && $priceMaxMdl > 0) {
+            $query->whereRaw("({$mdlExpr}) <= ?", [$priceMaxMdl]);
         }
 
         // Dynamic attribute filters (bounded to max 10 filter groups and 20 values each to prevent query abuse)
@@ -331,17 +336,17 @@ class ProductFilterService
         $sort = (string) $request->input('sort', 'default');
         switch ($sort) {
             case 'price_asc':
-                $query->orderBy('price', 'asc');
+                $query->orderByRaw("({$mdlExpr}) ASC");
                 break;
             case 'price_desc':
-                $query->orderBy('price', 'desc');
+                $query->orderByRaw("({$mdlExpr}) DESC");
                 break;
             case 'newest':
                 $query->orderByDesc('id');
                 break;
             default:
                 $sort = 'default';
-                $query->orderByDesc('active')->orderBy('price', 'asc');
+                $query->orderByDesc('active')->orderByRaw("({$mdlExpr}) ASC");
                 break;
         }
 
@@ -353,6 +358,50 @@ class ProductFilterService
             'sort' => $sort,
             'has_active' => $inStock || $priceMinMdl !== null || $priceMaxMdl !== null || !empty($cleanSelected),
         ];
+    }
+
+    /**
+     * Build a safe SQL expression for the effective MDL price matching PricingService::resolveProductPrice().
+     */
+    private function buildEffectiveMdlSql(array $categoryIds): string
+    {
+        $rates = PricingService::getExchangeRates();
+        $settings = PricingService::getDefaultSettings();
+        $usdSell = (float) ($rates['usd_sell'] ?? 18.0);
+        if ($usdSell <= 0) {
+            $usdSell = 18.0;
+        }
+        $defaultMult = 1 + ((float) ($settings['price_procent'] ?? 15.0) / 100);
+        $smallMult = 1.20;
+
+        $usdStr = number_format($usdSell, 4, '.', '');
+        $defStr = number_format($defaultMult, 4, '.', '');
+        $smallStr = number_format($smallMult, 4, '.', '');
+
+        $fallbackSql = "(CASE WHEN product.price < 100 THEN CEIL(product.price * {$usdStr} * {$smallStr}) ELSE CEIL(product.price * {$usdStr} * {$defStr}) END)";
+        $hasOnlineCol = Schema::hasColumn('product', 'b2b_onlineprice');
+        $defaultNoPercentSql = $hasOnlineCol
+            ? "(CASE WHEN product.b2b_onlineprice IS NOT NULL AND product.b2b_onlineprice > 0 THEN CEIL(product.b2b_onlineprice) ELSE {$fallbackSql} END)"
+            : $fallbackSql;
+
+        $whenParts = [];
+        foreach ($categoryIds as $cid) {
+            $cidInt = (int) $cid;
+            if ($cidInt <= 0) {
+                continue;
+            }
+            $pct = PricingService::getEffectiveCategoryPercent($cidInt);
+            if ($pct !== null) {
+                $multStr = number_format(1 + ($pct / 100), 4, '.', '');
+                $whenParts[] = "WHEN product.category_id = {$cidInt} THEN CEIL(product.price * {$usdStr} * {$multStr})";
+            }
+        }
+
+        if (empty($whenParts)) {
+            return $defaultNoPercentSql;
+        }
+
+        return 'CASE ' . implode(' ', $whenParts) . ' ELSE ' . $defaultNoPercentSql . ' END';
     }
 
     private static function cleanValue(string $val): string

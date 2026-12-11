@@ -115,6 +115,37 @@
                         </div>
                             </div>
                         </div>
+                        @php
+                            $resolvedAdminPrice = \App\Services\PricingService::resolveProductPrice($produs);
+                        @endphp
+                        <div class="alert alert-light border small mb-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-1" style="gap:8px;">
+                                <strong><i class="fas fa-tags text-primary mr-1"></i> Preț afișat pe site:
+                                    <span class="text-success">{{ $resolvedAdminPrice['price_mdl'] ? number_format($resolvedAdminPrice['price_mdl'], 0, '.', ' ') . ' MDL' : '—' }}</span>
+                                </strong>
+                                <span class="badge badge-info">
+                                    @if($resolvedAdminPrice['source'] === 'onlineprice')
+                                        Sursă: Preț Online Recomandat B2B
+                                    @elseif($resolvedAdminPrice['source'] === 'category_percent')
+                                        Sursă: Procent categorie (+{{ $resolvedAdminPrice['applied_percent'] }}%)
+                                    @elseif($resolvedAdminPrice['source'] === 'category_percent_inherited')
+                                        Sursă: Procent moștenit din {{ $resolvedAdminPrice['source_category_name'] }} (+{{ $resolvedAdminPrice['applied_percent'] }}%)
+                                    @else
+                                        Sursă: Calcul standard fallback (+{{ $resolvedAdminPrice['applied_percent'] ?? '?' }}%)
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="text-muted">
+                                Prețuri stocate B2B:
+                                Online MDL: <b>{{ $produs['b2b_onlineprice'] !== null ? number_format((float)$produs['b2b_onlineprice'], 2) . ' MDL' : '—' }}</b> ·
+                                Client USD (price): <b>{{ $produs['b2b_price'] !== null ? '$' . number_format((float)$produs['b2b_price'], 2) : '—' }}</b> ·
+                                Price B (dprice1): <b>{{ $produs['b2b_dprice1'] !== null ? '$' . number_format((float)$produs['b2b_dprice1'], 2) : '—' }}</b> ·
+                                Price A (price1): <b>{{ $produs['b2b_price1'] !== null ? '$' . number_format((float)$produs['b2b_price1'], 2) : '—' }}</b>
+                                @if(!empty($produs['b2b_promoprice']) && (float)$produs['b2b_promoprice'] > 0)
+                                    · Promo: <b>{{ number_format((float)$produs['b2b_promoprice'], 2) }} {{ $produs['b2b_promoprice_currency'] ?? '' }}</b>
+                                @endif
+                            </div>
+                        </div>
                         <div class="form-group">
                             <label>Selectati categoria: </label>
                             <select class="form-select" aria-label="Selectati categoria:" name="category_id">

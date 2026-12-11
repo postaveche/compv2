@@ -149,6 +149,12 @@
                                 <p>Program de lucru</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="{{route('admin.curs')}}" class="nav-link {{ request()->routeIs('admin.curs*') ? 'active' : '' }}">
+                                <i class="fas fa-exchange-alt nav-icon"></i>
+                                <p>Curs valutar</p>
+                            </a>
+                        </li>
                     </ul>
                 </li>
 

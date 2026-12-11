@@ -113,7 +113,7 @@ class CategoryController extends Controller
         $filterService = new \App\Services\ProductFilterService();
 
         $productsQuery = Product::query()->whereIn('category_id', $catIdArray);
-        $activeFilters = $filterService->applyFilters($productsQuery, $request);
+        $activeFilters = $filterService->applyFilters($productsQuery, $request, $catIdArray);
 
         $products = $productsQuery->paginate(20)->appends($request->except('ajax'));
         $availableFilters = $filterService->getAvailableFilters($catIdArray, $locale);
@@ -202,22 +202,9 @@ class CategoryController extends Controller
 //        return $price_mdl;
 //    }
 
-    public static function category_price($price_usd)
+    public static function category_price($productOrUsd)
     {
-        $curs = DB::table('curses')->latest()->first();
-        $site_settings = DB::table('settings')->latest()->first();
-
-        if (!$curs || !$site_settings) {
-            return null;
-        }
-
-        // alegem procentul
-        $percent = $price_usd < 100 ? 20 : $site_settings->price_procent;
-
-        $markup = 1 + ($percent / 100);
-
-        $price_mdl = $price_usd * $curs->usd_sell * $markup;
-
-        return ceil($price_mdl);
+        $resolved = \App\Services\PricingService::resolveProductPrice($productOrUsd);
+        return $resolved['price_mdl'];
     }
 }

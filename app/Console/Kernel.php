@@ -16,6 +16,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('hosting:send-payment-reminders --days=30')->dailyAt('09:00');
+        $schedule->command('curs:update')->dailyAt('09:30')->withoutOverlapping();
         $schedule->command('sitemap:generate')->dailyAt('03:15')->withoutOverlapping();
 
         // B2B Accent V2 automation (controlat din /admincp/b2b-v2)

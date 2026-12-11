@@ -184,6 +184,19 @@
                                     </div>
                                 </div>
 
+                                <div class="form-group">
+                                    <label for="price_percent" class="font-weight-bold small">Adaos preț categorie (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.1" min="0" max="500" value="{{ old('price_percent') }}" class="form-control" id="price_percent" name="price_percent" placeholder="Gol = Preț Online B2B / moștenire">
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted d-block mt-1">
+                                        Lăsat <b>gol</b>: moștenește procentul de la categoria părinte, iar dacă nu există niciun procent setat, se afișează automat <b>Prețul Online Recomandat B2B (MDL)</b>. Procentul setat se propagă recursiv la subcategorii.
+                                    </small>
+                                </div>
+
                                 <div class="form-group mb-0">
                                     <label for="b2b_code" class="font-weight-bold small">Cod B2B (opțional, V1)</label>
                                     <input type="number" value="{{ old('b2b_code') }}" class="form-control form-control-sm" id="b2b_code" name="b2b_code" placeholder="Ex: 22151">

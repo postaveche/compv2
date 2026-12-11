@@ -184,6 +184,7 @@
                                     <th style="width:55px;">ID</th>
                                     <th>Denumire &amp; Slug</th>
                                     <th class="text-center" style="width:110px;">Produse</th>
+                                    <th class="text-center" style="width:145px;">Regulă Preț</th>
                                     <th class="d-none d-lg-table-cell" style="width:220px;">Asociere B2B</th>
                                     <th class="text-center" style="width:95px;">Status</th>
                                     <th class="text-right" style="width:135px;">Acțiuni</th>
@@ -238,6 +239,23 @@
                                                 <span class="text-muted small">0</span>
                                             @endif
                                         </td>
+                                        <td class="text-center">
+                                            @php $pi = $cat->_price_info ?? ['percent' => null, 'inherited' => false, 'source_category_name' => null]; @endphp
+                                            @if($pi['percent'] !== null && !$pi['inherited'])
+                                                <span class="badge badge-primary cat-pill" title="Procent setat direct pe această categorie (se aplică și subcategoriilor fără procent propriu)">
+                                                    +{{ rtrim(rtrim(number_format($pi['percent'], 2, '.', ''), '0'), '.') }}%
+                                                </span>
+                                            @elseif($pi['percent'] !== null && $pi['inherited'])
+                                                <span class="badge badge-light border text-primary cat-pill" title="Moștenit recursiv din categoria: {{ $pi['source_category_name'] }}">
+                                                    +{{ rtrim(rtrim(number_format($pi['percent'], 2, '.', ''), '0'), '.') }}%
+                                                    <i class="fas fa-level-up-alt ml-1" style="font-size:0.65rem;"></i>
+                                                </span>
+                                            @else
+                                                <span class="badge badge-success cat-pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;" title="Fără procent setat — se afișează automat Prețul Online Recomandat B2B (MDL)">
+                                                    Online B2B
+                                                </span>
+                                            @endif
+                                        </td>
                                         <td class="d-none d-lg-table-cell">
                                             @if($cat->_b2b_mappings && $cat->_b2b_mappings->count() > 0)
                                                 @foreach($cat->_b2b_mappings->take(2) as $m)
@@ -276,7 +294,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-5">
+                                        <td colspan="7" class="text-center text-muted py-5">
                                             <i class="fas fa-folder-open fa-2x mb-2"></i>
                                             <div>Nu există categorii create încă.</div>
                                         </td>

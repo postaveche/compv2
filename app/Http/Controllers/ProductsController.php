@@ -21,7 +21,7 @@ class ProductsController extends Controller
         $catinfo = Category::with('subcategory')->where('id', $product['category_id'])->first();
         $product_info = json_decode($product->product_info);
         $product_img = json_decode($product['img']);
-        $priceData = self::calculatePrice($product->price);
+        $priceData = self::calculatePrice($product);
 
         return view('pages.product', [
             'product' => $product,
@@ -50,37 +50,14 @@ class ProductsController extends Controller
 //        ]);
 //    }
 
-    public static function calculatePrice($baseUsd): array
+    public static function calculatePrice($productOrUsd): array
     {
-        $curs = DB::table('curses')->latest()->first();
-        $site_settings = DB::table('settings')->latest()->first();
-
-        if (!$curs || !$site_settings || (float)$curs->usd_sell <= 0 || (float)$curs->eur_sell <= 0) {
-            return [
-                'price_usd' => null,
-                'price_mdl' => null,
-                'price_eur' => null,
-            ];
-        }
-
-        $percent = $baseUsd < 100 ? 20 : (float)$site_settings->price_procent;
-        $markup = 1 + ($percent / 100);
-        $mdl = (float)$baseUsd * (float)$curs->usd_sell * $markup;
-
-        $price_mdl = (int) ceil($mdl);
-        $price_usd = (int) ceil($price_mdl / (float)$curs->usd_sell);
-        $price_eur = (int) ceil($price_mdl / (float)$curs->eur_sell);
-
-        return [
-            'price_usd' => $price_usd,
-            'price_mdl' => $price_mdl,
-            'price_eur' => $price_eur,
-        ];
+        return \App\Services\PricingService::resolveProductPrice($productOrUsd);
     }
 
-    public static function price($baseUsd)
+    public static function price($productOrUsd)
     {
-        return view('block.product_price', self::calculatePrice($baseUsd));
+        return view('block.product_price', self::calculatePrice($productOrUsd));
     }
 
     public static function recomandat($cat, $excludeId = null)
@@ -142,7 +119,7 @@ class ProductsController extends Controller
         }
 
         $product = Product::findOrFail($validated['product_id']);
-        $priceData = self::calculatePrice($product->price);
+        $priceData = self::calculatePrice($product);
         $priceStr = $priceData['price_mdl']
             ? (number_format($priceData['price_mdl'], 0, '.', ' ') . ' MDL')
             : ('$' . $product->price);

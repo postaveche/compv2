@@ -365,6 +365,8 @@ class B2BAccentV2Service
                     'dprice1' => isset($row['dprice1']) ? (float) $row['dprice1'] : null,
                     'price1' => isset($row['price1']) ? (float) $row['price1'] : null,
                     'onlineprice' => isset($row['onlineprice']) ? (float) $row['onlineprice'] : null,
+                    'promoprice' => isset($row['promoprice']) ? (float) $row['promoprice'] : null,
+                    'promopricevalute' => isset($row['promopricevalute']) ? (string) $row['promopricevalute'] : null,
                 ];
             }
             if (count($map) > 0) {
@@ -420,8 +422,10 @@ class B2BAccentV2Service
                 $stock = $stockMap[$code] ?? $this->getSingleProductStock($code);
                 $item['qty'] = $stock['qty'] ?? null;
                 $item['oqty'] = $stock['oqty'] ?? null;
-                if (isset($stock['price']) && !isset($item['price'])) {
-                    $item['price'] = $stock['price'];
+                foreach (['price', 'dprice1', 'price1', 'onlineprice', 'promoprice', 'promopricevalute'] as $pf) {
+                    if (isset($stock[$pf]) && $stock[$pf] !== null && (!isset($item[$pf]) || $item[$pf] === null || $item[$pf] === '')) {
+                        $item[$pf] = $stock[$pf];
+                    }
                 }
 
                 $existing = Product::where('b2b_code', $code)->first();
@@ -446,6 +450,7 @@ class B2BAccentV2Service
                     $oldActive = (int) $existing->active;
 
                     $existing->price = $price;
+                    $this->applyB2bPrices($existing, $item, $stock);
                     $existing->active = $active;
                     $existing->b2b_transaction_id = (int) ($item['transaction_id'] ?? $existing->b2b_transaction_id);
                     if ($updateCategory) {
@@ -616,6 +621,7 @@ class B2BAccentV2Service
         $product->text = $fullname;
         $product->text_ru = $fullname;
         $product->price = $price;
+        $this->applyB2bPrices($product, $item);
         $product->garantie = $this->parseWarranty($item['warrantyname'] ?? null);
         $product->product_info = $propsJson;
         $product->category_id = $categoryId;
@@ -663,7 +669,11 @@ class B2BAccentV2Service
         }
 
         $localProducts = Product::whereNotNull('b2b_code')
-            ->get(['id', 'b2b_code', 'sku', 'name_ro', 'price', 'active', 'b2b_transaction_id'])
+            ->get([
+                'id', 'b2b_code', 'sku', 'name_ro', 'price',
+                'b2b_price', 'b2b_dprice1', 'b2b_price1', 'b2b_onlineprice', 'b2b_promoprice', 'b2b_promoprice_currency',
+                'active', 'b2b_transaction_id',
+            ])
             ->keyBy('b2b_code');
 
         $maxTx = $lastTx;
@@ -694,16 +704,20 @@ class B2BAccentV2Service
             $newActive = $this->resolveActive($row, $activeMode);
 
             $oldPrice = (float) $product->price;
+            $oldOnline = (float) ($product->b2b_onlineprice ?? 0);
             $oldActive = (int) $product->active;
 
             $isPriceDiff = abs($oldPrice - $newPrice) >= 0.01;
             $isActiveDiff = $oldActive !== $newActive;
             $isTxDiff = $tx > (int) ($product->b2b_transaction_id ?? 0);
+            $b2bPricesChanged = $this->applyB2bPrices($product, $row);
+            $newOnline = (float) ($product->b2b_onlineprice ?? 0);
+            $isOnlineDiff = abs($oldOnline - $newOnline) >= 0.01;
 
             $qtyVal = (int) ($row['qty'] ?? 0);
             $oqtyVal = (int) ($row['oqty'] ?? 0);
 
-            if ($isPriceDiff || $isActiveDiff || $isTxDiff) {
+            if ($isPriceDiff || $isActiveDiff || $isTxDiff || $b2bPricesChanged) {
                 $oldTx = (int) ($product->b2b_transaction_id ?? 0);
                 $product->price = $newPrice;
                 $product->active = $newActive;
@@ -713,7 +727,7 @@ class B2BAccentV2Service
                 $product->save();
                 $updated++;
 
-                if ($isPriceDiff) {
+                if ($isPriceDiff || $isOnlineDiff) {
                     $priceChanged++;
                 }
                 if ($isActiveDiff) {
@@ -724,7 +738,7 @@ class B2BAccentV2Service
                     }
                 }
 
-                if (($isPriceDiff || $isActiveDiff) && count($changes) < 100) {
+                if (($isPriceDiff || $isOnlineDiff || $isActiveDiff) && count($changes) < 100) {
                     $changes[] = [
                         'local_id' => $product->id,
                         'b2b_code' => $code,
@@ -732,6 +746,8 @@ class B2BAccentV2Service
                         'name' => $product->name_ro,
                         'old_price' => $oldPrice,
                         'new_price' => $newPrice,
+                        'old_online' => $oldOnline,
+                        'new_online' => $newOnline,
                         'old_active' => $oldActive,
                         'new_active' => $newActive,
                         'qty' => $qtyVal,
@@ -742,13 +758,18 @@ class B2BAccentV2Service
                 if (count($syncLogItems) < 400) {
                     $parts = [];
                     if ($isPriceDiff) {
-                        $parts[] = 'Preț: $' . number_format($oldPrice, 2) . ' → $' . number_format($newPrice, 2);
+                        $parts[] = 'Preț USD: $' . number_format($oldPrice, 2) . ' → $' . number_format($newPrice, 2);
+                    }
+                    if ($isOnlineDiff) {
+                        $parts[] = 'Online MDL: ' . number_format($oldOnline, 0) . ' → ' . number_format($newOnline, 0) . ' MDL';
                     }
                     if ($isActiveDiff) {
                         $parts[] = 'Activ: ' . ($oldActive ? 'DA' : 'NU') . ' → ' . ($newActive ? 'DA' : 'NU');
                     }
-                    if (!$isPriceDiff && !$isActiveDiff) {
-                        $parts[] = 'Modificare TX B2B (#' . $oldTx . ' → #' . $tx . ', preț $' . number_format($newPrice, 2) . ' și status ' . ($newActive ? 'Activ' : 'Inactiv') . ' neschimbate)';
+                    if (empty($parts)) {
+                        $parts[] = $b2bPricesChanged
+                            ? 'Prețuri B2B sincronizate'
+                            : ('Modificare TX B2B (#' . $oldTx . ' → #' . $tx . ', preț $' . number_format($newPrice, 2) . ' și status ' . ($newActive ? 'Activ' : 'Inactiv') . ' neschimbate)');
                     }
                     $parts[] = 'Stoc B2B: qty=' . $qtyVal . ', oqty=' . $oqtyVal;
 
@@ -787,6 +808,8 @@ class B2BAccentV2Service
                         'dprice1' => isset($row['dprice1']) ? (float) $row['dprice1'] : null,
                         'price1' => isset($row['price1']) ? (float) $row['price1'] : null,
                         'onlineprice' => isset($row['onlineprice']) ? (float) $row['onlineprice'] : null,
+                        'promoprice' => isset($row['promoprice']) ? (float) $row['promoprice'] : null,
+                        'promopricevalute' => isset($row['promopricevalute']) ? (string) $row['promopricevalute'] : null,
                     ];
                 }
             }
@@ -939,8 +962,10 @@ class B2BAccentV2Service
                     $stock = $stockMap[$code] ?? null;
                     $item['qty'] = $stock['qty'] ?? null;
                     $item['oqty'] = $stock['oqty'] ?? null;
-                    if (isset($stock['price']) && !isset($item['price'])) {
-                        $item['price'] = $stock['price'];
+                    foreach (['price', 'dprice1', 'price1', 'onlineprice', 'promoprice', 'promopricevalute'] as $pf) {
+                        if (isset($stock[$pf]) && $stock[$pf] !== null && (!isset($item[$pf]) || $item[$pf] === null || $item[$pf] === '')) {
+                            $item[$pf] = $stock[$pf];
+                        }
                     }
 
                     $price = $this->resolvePrice($item, $priceField);
@@ -959,7 +984,8 @@ class B2BAccentV2Service
                             $oldActive = (int) $existing->active;
                             $isPriceDiff = abs($oldPrice - $price) >= 0.01;
                             $isActiveDiff = $oldActive !== $active;
-                            $changed = $isPriceDiff || $isActiveDiff || ($tx > (int) ($existing->b2b_transaction_id ?? 0));
+                            $b2bPricesChanged = $this->applyB2bPrices($existing, $item, $stock);
+                            $changed = $isPriceDiff || $isActiveDiff || $b2bPricesChanged || ($tx > (int) ($existing->b2b_transaction_id ?? 0));
 
                             if ($changed) {
                                 $existing->price = $price;
@@ -1346,6 +1372,46 @@ class B2BAccentV2Service
     {
         $val = $item[$priceField] ?? $item['dprice1'] ?? $item['price1'] ?? $item['price'] ?? 0;
         return round((float) $val, 2);
+    }
+
+    /**
+     * Persist all B2B Accent price columns on a Product model.
+     * Returns true if at least one B2B price column changed.
+     */
+    private function applyB2bPrices(Product $product, array $item, ?array $stock = null): bool
+    {
+        $changed = false;
+
+        $numericMap = [
+            'b2b_price' => $item['price'] ?? ($stock['price'] ?? null),
+            'b2b_dprice1' => $item['dprice1'] ?? ($stock['dprice1'] ?? null),
+            'b2b_price1' => $item['price1'] ?? ($stock['price1'] ?? null),
+            'b2b_onlineprice' => $item['onlineprice'] ?? ($stock['onlineprice'] ?? null),
+            'b2b_promoprice' => $item['promoprice'] ?? ($stock['promoprice'] ?? null),
+        ];
+
+        foreach ($numericMap as $column => $rawVal) {
+            if ($rawVal === null || $rawVal === '') {
+                continue;
+            }
+            $newVal = round((float) $rawVal, 2);
+            $oldVal = $product->{$column};
+            if ($oldVal === null || abs((float) $oldVal - $newVal) >= 0.01) {
+                $product->{$column} = $newVal;
+                $changed = true;
+            }
+        }
+
+        $promoCurrency = $item['promopricevalute'] ?? ($stock['promopricevalute'] ?? null);
+        if ($promoCurrency !== null && trim((string) $promoCurrency) !== '') {
+            $cleanCurr = mb_substr(trim((string) $promoCurrency), 0, 10);
+            if ((string) ($product->b2b_promoprice_currency ?? '') !== $cleanCurr) {
+                $product->b2b_promoprice_currency = $cleanCurr;
+                $changed = true;
+            }
+        }
+
+        return $changed;
     }
 
     private function resolveActive(array $item, string $activeMode): int
