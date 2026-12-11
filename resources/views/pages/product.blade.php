@@ -164,10 +164,6 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M9.669.864 8 0 6.331.864l-1.858.282-.842 1.68-1.337 1.32L2.6 6l-.306 1.854 1.337 1.32.842 1.68 1.858.282L8 12l1.669-.864 1.858-.282.842-1.68 1.337-1.32L13.4 6l.306-1.854-1.337-1.32-.842-1.68L9.669.864z"/><path d="M4 11.794V16l4-1 4 1v-4.206l-2.018.306L8 13.126 6.018 12.1 4 11.794z"/></svg>
                             <span>@lang('product.garant'): <strong>{{ $product['garantie'] }} @lang('product.luni')</strong></span>
                         </div>
-                        <div class="buy-benefit-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5v-7z"/></svg>
-                            <span>@lang('product.livrare')</span>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -223,7 +219,6 @@
                     <div class="prod-tab-pane" id="tab-delivery">
                         <div class="prod-desc-card">
                             <ul class="prod-delivery-list">
-                                <li><span class="deliv-dot"></span> @lang('product.delivery_info_1')</li>
                                 <li><span class="deliv-dot"></span> @lang('product.delivery_info_2')</li>
                                 <li><span class="deliv-dot"></span> @lang('product.delivery_info_3') ({{ $product['garantie'] }} @lang('product.luni'))</li>
                             </ul>

@@ -2,7 +2,7 @@
 return [
     'desc' => 'Descrierea produsului',
     'specs' => 'Caracteristici tehnice',
-    'delivery_tab' => 'Livrare & Garanție',
+    'delivery_tab' => 'Garanție & Ridicare',
     'key_specs' => 'Caracteristici principale',
     'cod' => 'Cod produs:',
     'articul' => 'Articul:',
