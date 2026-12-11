@@ -466,7 +466,7 @@
                                 <!-- Quick Add Mapping -->
                                 <div class="bg-light border rounded p-2 mb-3">
                                     <div class="small font-weight-bold mb-2"><i class="fas fa-plus-circle text-primary mr-1"></i> Asociază rapid o categorie B2B unei categorii locale:</div>
-                                    <div class="row">
+                                    <div class="row align-items-center">
                                         <div class="col-md-5 mb-2 mb-md-0">
                                             <select class="form-control form-control-sm" id="quickMapLocalCat">
                                                 <option value="">— 1. Alege categoria locală (comp.md) —</option>
@@ -476,12 +476,11 @@
                                             </select>
                                         </div>
                                         <div class="col-md-5 mb-2 mb-md-0">
-                                            <input type="text" class="form-control form-control-sm mb-1" id="quickMapB2bFilter" placeholder="Filtrează folder B2B...">
                                             <select class="form-control form-control-sm" id="quickMapB2bFolder">
                                                 <option value="">— 2. Alege categoria B2B Accent —</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-2 d-flex align-items-end">
+                                        <div class="col-md-2">
                                             <button type="button" class="btn btn-primary btn-sm btn-block" id="btnQuickAddMapping">
                                                 <i class="fas fa-link"></i> Alocă
                                             </button>
@@ -1516,23 +1515,109 @@
 
     // ==================== MAPPINGS & AUTOMATION TAB ====================
 
-    function populateQuickMapFolders() {
-        const select = document.getElementById('quickMapB2bFolder');
-        const filter = (document.getElementById('quickMapB2bFilter').value || '').trim().toLowerCase();
-        const currentVal = select.value;
+    function initB2bSelect2($el, placeholder) {
+        if (typeof window.jQuery === 'undefined' || !window.jQuery.fn.select2) return;
+        if ($el.hasClass('select2-hidden-accessible')) {
+            $el.select2('destroy');
+        }
+        $el.select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            language: 'ro',
+            placeholder: placeholder,
+            allowClear: true,
+            matcher: function(params, data) {
+                const term = (params.term || '').trim().toLowerCase();
+                if (term === '') return data;
+                const tokens = term.split(/\s+/).filter(Boolean);
 
-        const sorted = allFolders.slice().sort((a, b) => (a.hardname || '').localeCompare(b.hardname || ''));
-        let html = '<option value="">— 2. Alege categoria B2B Accent —</option>';
-        sorted.forEach(f => {
-            const label = `${f.hardname}${f.hardshortnameRom ? ' (' + f.hardshortnameRom + ')' : ''} [#${f.code}]`;
-            if (filter && !label.toLowerCase().includes(filter)) return;
-            html += `<option value="${f.code}" data-name="${esc(f.hardname)}">${esc(label)}</option>`;
+                // Optgroup: filter its children recursively
+                if (data.children && data.children.length > 0) {
+                    const groupText = (data.text || '').toLowerCase();
+                    const matchedChildren = [];
+                    data.children.forEach(function(child) {
+                        const childSearch = ((child.element && child.element.getAttribute('data-search')) || child.text || '').toLowerCase();
+                        const combined = groupText + ' ' + childSearch;
+                        if (tokens.every(t => combined.includes(t))) {
+                            matchedChildren.push(child);
+                        }
+                    });
+                    if (matchedChildren.length > 0) {
+                        const modified = Object.assign({}, data);
+                        modified.children = matchedChildren;
+                        return modified;
+                    }
+                    return null;
+                }
+
+                // Single option
+                const optSearch = ((data.element && data.element.getAttribute('data-search')) || data.text || '').toLowerCase();
+                return tokens.every(t => optSearch.includes(t)) ? data : null;
+            }
         });
-        select.innerHTML = html;
-        if (currentVal) select.value = currentVal;
     }
 
-    document.getElementById('quickMapB2bFilter').addEventListener('input', populateQuickMapFolders);
+    function populateQuickMapFolders() {
+        const select = document.getElementById('quickMapB2bFolder');
+        const currentVal = select.value;
+
+        // Build parent -> children map
+        const childrenByParent = {};
+        allFolders.forEach(f => {
+            const p = (f.parentcode === null || !folderMap[f.parentcode]) ? 0 : f.parentcode;
+            if (!childrenByParent[p]) childrenByParent[p] = [];
+            childrenByParent[p].push(f);
+        });
+        Object.keys(childrenByParent).forEach(k => {
+            childrenByParent[k].sort((a, b) => (a.hardname || '').localeCompare(b.hardname || ''));
+        });
+
+        let html = '<option value=""></option>';
+
+        const roots = childrenByParent[0] || [];
+        roots.forEach(root => {
+            const rootTitle = `${root.hardname}${root.hardshortnameRom ? ' (' + root.hardshortnameRom + ')' : ''}`;
+            const groupOptions = [];
+
+            function walk(node, depth, pathParts) {
+                const currentPath = pathParts.concat([node.hardname]);
+                const fullPathStr = currentPath.join(' › ');
+                const searchHay = [
+                    fullPathStr,
+                    node.hardshortnameRom || '',
+                    node.hardshortnameRus || '',
+                    root.hardshortnameRom || '',
+                    '#' + node.code,
+                    String(node.code),
+                ].join(' ');
+
+                const indent = depth === 0 ? '' : ('\u00A0\u00A0'.repeat(depth - 1) + '└─ ');
+                const display = depth === 0
+                    ? `[Principal] ${node.hardname}${node.hardshortnameRom ? ' (' + node.hardshortnameRom + ')' : ''} [#${node.code}]`
+                    : `${indent}${currentPath.slice(1).join(' › ')}${node.hardshortnameRom ? ' (' + node.hardshortnameRom + ')' : ''} [#${node.code}]`;
+                groupOptions.push(`<option value="${node.code}" data-name="${esc(fullPathStr)}" data-search="${esc(searchHay)}">${esc(display)}</option>`);
+
+                const kids = childrenByParent[node.code] || [];
+                kids.forEach(child => walk(child, depth + 1, currentPath));
+            }
+
+            walk(root, 0, []);
+
+            if (groupOptions.length > 0) {
+                html += `<optgroup label="${esc(rootTitle)} [#${root.code}]">${groupOptions.join('')}</optgroup>`;
+            }
+        });
+
+        select.innerHTML = html;
+        if (currentVal) select.value = currentVal;
+
+        initB2bSelect2(window.jQuery('#quickMapB2bFolder'), '— 2. Caută sau alege categoria B2B Accent —');
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        initB2bSelect2(window.jQuery('#quickMapLocalCat'), '— 1. Caută sau alege categoria locală (comp.md) —');
+        initB2bSelect2(window.jQuery('#quickMapB2bFolder'), '— 2. Caută sau alege categoria B2B Accent —');
+    });
 
     async function loadMappingsTab() {
         const res = await apiFetch(URLS.mappings);

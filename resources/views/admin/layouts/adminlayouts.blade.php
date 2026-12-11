@@ -25,6 +25,9 @@
     <link rel="stylesheet" href="/admin/plugins/daterangepicker/daterangepicker.css">
     <!-- summernote -->
     <link rel="stylesheet" href="/admin/plugins/summernote/summernote-bs4.min.css">
+    <!-- Select2 -->
+    <link rel="stylesheet" href="/admin/plugins/select2/css/select2.min.css">
+    <link rel="stylesheet" href="/admin/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css">
     <style type="text/css">
         .ck-editor__editable_inline{
            min-height: 240px;
@@ -273,6 +276,9 @@
 </script>
 <!-- Bootstrap 4 -->
 <script src="/admin/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<!-- Select2 -->
+<script src="/admin/plugins/select2/js/select2.full.min.js"></script>
+<script src="/admin/plugins/select2/js/i18n/ro.js"></script>
 <!-- ChartJS -->
 <script src="/admin/plugins/chart.js/Chart.min.js"></script>
 <!-- Sparkline -->
