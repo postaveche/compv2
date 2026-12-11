@@ -156,9 +156,7 @@
         align-items: start;
     }
     .cat-filter-sidebar {
-        position: -webkit-sticky;
-        position: sticky;
-        top: 16px;
+        position: static;
     }
     .cat-filter-mobile-head { display: none; }
     .cat-drawer-backdrop { display: none; }
