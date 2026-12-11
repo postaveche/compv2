@@ -47,6 +47,53 @@
                     </ul>
                 </li>
                 @endforeach
+
+                @php $menuLocale = session('locale', 'ro'); @endphp
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        <strong>{{ $menuLocale === 'ru' ? 'Услуги' : 'Servicii' }}</strong>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatii', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт компьютеров' : 'Reparație calculatoare' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatie_laptop', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт ноутбуков' : 'Reparație laptopuri' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatii_imprimate', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт принтеров' : 'Reparație imprimante' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatie_mfd', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт МФУ и копиров' : 'Reparație MFD și copiatoare' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reincarcare', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Заправка картриджей' : 'Reîncărcare cartușe' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatii_proiectoare', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт проекторов' : 'Reparație proiectoare' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatii_televizoare', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт телевизоров' : 'Reparație televizoare' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatii_console', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт игровых консолей' : 'Reparație console gaming' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.reparatii_aspiratoare', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Ремонт пылесосов' : 'Reparație aspiratoare' }}
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.supraveghere_video', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Системы видеонаблюдения' : 'Sisteme supraveghere video' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.specialist', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Вызов IT-специалиста' : 'Chemare specialist IT' }}
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ route('locale.hosting', $menuLocale) }}">
+                            {{ $menuLocale === 'ru' ? 'Хостинг и домены' : 'Hosting și domenii' }}
+                        </a></li>
+                    </ul>
+                </li>
             </ul>
             <form class="d-flex" action="{{ route('locale.search', session('locale')) }}" method="GET">
                 <input class="form-control me-2" type="search" placeholder="@lang('main.search')" aria-label="@lang('main.search')" name="search" value="{{old('search')}}" required>
