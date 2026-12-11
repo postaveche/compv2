@@ -17,6 +17,11 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('hosting:send-payment-reminders --days=30')->dailyAt('09:00');
         $schedule->command('sitemap:generate')->dailyAt('03:15')->withoutOverlapping();
+
+        // B2B Accent V2 automation (controlat din /admincp/b2b-v2)
+        $schedule->command('b2b:sync-stock')->hourly()->withoutOverlapping();
+        $schedule->command('b2b:sync-stock --full')->dailyAt('04:00')->withoutOverlapping();
+        $schedule->command('b2b:auto-import')->twiceDaily(5, 14)->withoutOverlapping();
     }
 
     /**

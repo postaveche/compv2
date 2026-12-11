@@ -56,6 +56,12 @@
                                 <p>Accent Category</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="{{route('b2b_v2.index')}}" class="nav-link {{ request()->routeIs('b2b_v2.*') ? 'active' : '' }}">
+                                <i class="fas fa-bolt nav-icon text-warning"></i>
+                                <p>Import B2B V2 <span class="badge badge-info right">NOU</span></p>
+                            </a>
+                        </li>
                     </ul>
                 </li>
 
