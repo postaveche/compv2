@@ -13,7 +13,7 @@
             @foreach($products as $product)
                 @php
                     $thumb = \App\Http\Controllers\CategoryController::produs_thumb($product['id']);
-                    $thumbSrc = $thumb ? (Storage::url('public/products/'.$thumb).(config('app.env') === 'production' ? '@300' : '')) : '/logo.png';
+                    $thumbSrc = \App\Http\Controllers\CategoryController::product_img_url($thumb, '@300');
                 @endphp
                 <div class="product">
                     <div class="img_thumb {{ $product->active == 0 ? 'out-of-stock' : '' }}">

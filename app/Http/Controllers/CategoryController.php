@@ -160,6 +160,19 @@ class CategoryController extends Controller
         return $produs_img[0];
     }
 
+    public static function product_img_url(?string $filename, string $prodSuffix = '@300'): string
+    {
+        if (!$filename) {
+            return '/logo.png';
+        }
+        $url = \Illuminate\Support\Facades\Storage::url('public/products/' . $filename);
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (config('app.env') === 'production' && $ext !== 'webp' && $prodSuffix !== '') {
+            return $url . $prodSuffix;
+        }
+        return $url;
+    }
+
 //    public static function category_price($price_usd)
 //    {
 //        $curs = DB::table('curses')->latest()->first();

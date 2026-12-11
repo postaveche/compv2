@@ -6,7 +6,7 @@
     $pageDesc = $locale == 'ru' ? ($product['description_ru'] ?? $product['description']) : $product['description'];
     $imgList = is_array($product_img) ? array_values(array_filter($product_img)) : [];
     $mainImgUrl = !empty($imgList)
-        ? (Storage::url('public/products/'.$imgList[0]).(config('app.env') === 'production' ? '@800' : ''))
+        ? \App\Http\Controllers\CategoryController::product_img_url($imgList[0], '@800')
         : '/logo.png';
 @endphp
 
@@ -35,9 +35,10 @@
                     @if(count($imgList) > 1)
                     <div class="product-thumbs">
                         @foreach($imgList as $idx => $img)
+                        @php $imgUrl = \App\Http\Controllers\CategoryController::product_img_url($img, '@800'); @endphp
                         <div class="product-thumb {{ $idx == 0 ? 'active' : '' }}"
-                             onclick="changeMainImage(this, '{{Storage::url('public/products/'.$img)}}{{(config('app.env') === 'production' ? '@800' : '')}}')">
-                            <img src="{{Storage::url('public/products/'.$img)}}{{(config('app.env') === 'production' ? '@800' : '')}}" alt="{{ $pageTitle }} foto {{ $idx+1 }}">
+                             onclick="changeMainImage(this, '{{ $imgUrl }}')">
+                            <img src="{{ $imgUrl }}" alt="{{ $pageTitle }} foto {{ $idx+1 }}">
                         </div>
                         @endforeach
                     </div>
@@ -171,7 +172,7 @@
                 </style>
 
                 <script>
-                var productImages = @json(collect($imgList)->map(function($img) { return Storage::url('public/products/'.$img) . (config('app.env') === 'production' ? '@800' : ''); })->values());
+                var productImages = @json(collect($imgList)->map(function($img) { return \App\Http\Controllers\CategoryController::product_img_url($img, '@800'); })->values());
                 var currentLightboxIdx = 0;
 
                 function changeMainImage(thumb, src) {
