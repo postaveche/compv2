@@ -14,7 +14,6 @@ class ProductsController extends Controller
 {
     public function show($locale, $slug)
     {
-        //dd($slug);
         $product = Product::where('slug', $slug)->first();
         if (!isset($product)) {
             return response(view('errors.404'), 404);
@@ -22,11 +21,14 @@ class ProductsController extends Controller
         $catinfo = Category::with('subcategory')->where('id', $product['category_id'])->first();
         $product_info = json_decode($product->product_info);
         $product_img = json_decode($product['img']);
+        $priceData = self::calculatePrice($product->price);
+
         return view('pages.product', [
             'product' => $product,
             'product_img' => $product_img,
             'cat' => $catinfo,
-            'product_info' => $product_info
+            'product_info' => $product_info,
+            'priceData' => $priceData,
         ]);
     }
 
@@ -48,54 +50,104 @@ class ProductsController extends Controller
 //        ]);
 //    }
 
-    public static function price($baseUsd)
+    public static function calculatePrice($baseUsd): array
     {
         $curs = DB::table('curses')->latest()->first();
         $site_settings = DB::table('settings')->latest()->first();
 
-        if (!$curs || !$site_settings) {
-            return view('block.product_price', [
+        if (!$curs || !$site_settings || (float)$curs->usd_sell <= 0 || (float)$curs->eur_sell <= 0) {
+            return [
                 'price_usd' => null,
                 'price_mdl' => null,
-                'price_eur' => null
-            ]);
+                'price_eur' => null,
+            ];
         }
 
-        if ((float)$curs->usd_sell <= 0 || (float)$curs->eur_sell <= 0) {
-            return view('block.product_price', [
-                'price_usd' => null,
-                'price_mdl' => null,
-                'price_eur' => null
-            ]);
-        }
-
-        // procent dinamic
         $percent = $baseUsd < 100 ? 20 : (float)$site_settings->price_procent;
-
         $markup = 1 + ($percent / 100);
-
-        // baza in MDL cu adaos
         $mdl = (float)$baseUsd * (float)$curs->usd_sell * $markup;
 
         $price_mdl = (int) ceil($mdl);
-
-        // calcul valute din MDL final
         $price_usd = (int) ceil($price_mdl / (float)$curs->usd_sell);
         $price_eur = (int) ceil($price_mdl / (float)$curs->eur_sell);
 
-        return view('block.product_price', [
+        return [
             'price_usd' => $price_usd,
             'price_mdl' => $price_mdl,
             'price_eur' => $price_eur,
-        ]);
+        ];
     }
 
-    public static function recomandat($cat)
+    public static function price($baseUsd)
     {
-        $recomandat = Product::where('category_id', $cat)->inRandomOrder()->limit(4)->get();
+        return view('block.product_price', self::calculatePrice($baseUsd));
+    }
+
+    public static function recomandat($cat, $excludeId = null)
+    {
+        $query = Product::where('category_id', $cat)
+            ->where('active', 1);
+
+        if ($excludeId !== null) {
+            $query->where('id', '!=', $excludeId);
+        }
+
+        $recomandat = $query->inRandomOrder()->limit(4)->get();
+        if ($recomandat->isEmpty() && $excludeId !== null) {
+            $recomandat = Product::where('category_id', $cat)
+                ->where('id', '!=', $excludeId)
+                ->inRandomOrder()
+                ->limit(4)
+                ->get();
+        }
+
         return view('block.product_list', [
             'products' => $recomandat
         ]);
+    }
+
+    public function quickOrder(Request $request)
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|integer|exists:product,id',
+            'phone' => 'required|string|min:6|max:30',
+            'name' => 'nullable|string|max:100',
+            'comment' => 'nullable|string|max:400',
+            'url' => 'nullable|string|max:500',
+        ]);
+
+        $product = Product::findOrFail($validated['product_id']);
+        $priceData = self::calculatePrice($product->price);
+        $priceStr = $priceData['price_mdl']
+            ? (number_format($priceData['price_mdl'], 0, '.', ' ') . ' MDL')
+            : ('$' . $product->price);
+
+        $msg = "🛒 <b>Comandă rapidă Comp.MD</b>\n"
+            . "📦 <b>" . e($product->name_ro ?: $product->name) . "</b>\n"
+            . "🔖 SKU: <code>" . e($product->sku) . "</code> | ID: #{$product->id}\n"
+            . "💰 Preț: <b>{$priceStr}</b>\n"
+            . "📞 Telefon: <b>" . e($validated['phone']) . "</b>\n";
+
+        if (!empty($validated['name'])) {
+            $msg .= "👤 Client: " . e($validated['name']) . "\n";
+        }
+        if (!empty($validated['comment'])) {
+            $msg .= "💬 Mesaj: " . e($validated['comment']) . "\n";
+        }
+        if (!empty($validated['url'])) {
+            $msg .= "🔗 " . e($validated['url']) . "\n";
+        }
+        $msg .= "📅 " . now()->format('d.m.Y H:i');
+
+        $sent = false;
+        if (class_exists(\App\Services\TelegramService::class)) {
+            $sent = \App\Services\TelegramService::send($msg);
+        }
+
+        return response()->json([
+            'ok' => (bool) $sent,
+            'message' => $sent ? __('product.order_sent') : __('product.order_error'),
+        ], $sent ? 200 : 500);
     }
 
     public function search(Request $query)

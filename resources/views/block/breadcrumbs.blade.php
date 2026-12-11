@@ -1,12 +1,17 @@
 @php
     $breadcrumbs = collect();
-    $current = $cat;
-    $breadcrumbs->prepend($current);
-    while ($current->subcat != '0' && $current->parent) {
-        $current = $current->parent;
+    $current = $cat ?? null;
+    if ($current) {
         $breadcrumbs->prepend($current);
+        $guard = 0;
+        while ($current->subcat != '0' && $current->parent && $guard < 10) {
+            $current = $current->parent;
+            $breadcrumbs->prepend($current);
+            $guard++;
+        }
     }
-    $locale = session('locale');
+    $locale = session('locale', 'ro');
+    $hasProductCrumb = !empty($currentProductTitle);
 @endphp
 <nav class="breadcrumb-nav" aria-label="breadcrumb">
     <ol class="breadcrumb-list">
@@ -19,19 +24,23 @@
             </a>
         </li>
         @foreach($breadcrumbs as $crumb)
-        <li class="breadcrumb-item {{ $loop->last ? 'active' : '' }}">
-            @if($loop->last)
-                @if($locale == 'ru'){{ $crumb->name_ru ?? $crumb->name }}@else{{ $crumb->name }}@endif
-            @else
-                <a href="/{{ $locale }}/category/{{ $crumb->slug }}">@if($locale == 'ru'){{ $crumb->name_ru ?? $crumb->name }}@else{{ $crumb->name }}@endif</a>
-            @endif
-        </li>
+            @php $isLastCrumb = $loop->last && !$hasProductCrumb; @endphp
+            <li class="breadcrumb-item {{ $isLastCrumb ? 'active' : '' }}">
+                @if($isLastCrumb)
+                    @if($locale == 'ru'){{ $crumb->name_ru ?? $crumb->name }}@else{{ $crumb->name }}@endif
+                @else
+                    <a href="/{{ $locale }}/category/{{ $crumb->slug }}">@if($locale == 'ru'){{ $crumb->name_ru ?? $crumb->name }}@else{{ $crumb->name }}@endif</a>
+                @endif
+            </li>
         @endforeach
+        @if($hasProductCrumb)
+            <li class="breadcrumb-item active" aria-current="page">{{ \Illuminate\Support\Str::limit($currentProductTitle, 65) }}</li>
+        @endif
     </ol>
 </nav>
 
 <style>
-.breadcrumb-nav { margin: 0 0 5px; }
+.breadcrumb-nav { margin: 0 0 10px; }
 .breadcrumb-list {
     display: flex;
     flex-wrap: wrap;
@@ -39,17 +48,20 @@
     list-style: none;
     padding: 0;
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
 }
 .breadcrumb-item + .breadcrumb-item::before {
-    content: "→";
-    padding: 0 6px;
+    content: "›";
+    padding: 0 7px;
     color: #adb5bd;
+    font-size: 1rem;
+    line-height: 1;
 }
 .breadcrumb-item a {
     color: #51585e;
     text-decoration: none;
+    transition: color 0.15s;
 }
-.breadcrumb-item a:hover { color: #0d6efd; }
-.breadcrumb-item.active { color: #999; }
+.breadcrumb-item a:hover { color: #ff6b35; }
+.breadcrumb-item.active { color: #8c96a0; }
 </style>
