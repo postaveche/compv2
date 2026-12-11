@@ -454,13 +454,21 @@
                     <!-- MAPPINGS LIST & QUICK ADD -->
                     <div class="col-lg-8 mb-3">
                         <div class="card card-outline card-primary">
-                            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                            <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center" style="gap:6px;">
                                 <h3 class="card-title font-weight-bold mb-0">
                                     <i class="fas fa-link mr-1"></i> Categorii Locale ↔ Categorii B2B Asociate
                                 </h3>
-                                <button type="button" class="btn btn-success btn-xs" id="btnRunAutoImportAll">
-                                    <i class="fas fa-play mr-1"></i> Rulează Auto-Import acum (toate asociate)
-                                </button>
+                                <div>
+                                    <button type="button" class="btn btn-outline-secondary btn-xs" id="btnExpandMapGroups" title="Deschide toate categoriile">
+                                        <i class="fas fa-expand-arrows-alt"></i> Deschide toate
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-xs mr-1" id="btnCollapseMapGroups" title="Închide toate categoriile">
+                                        <i class="fas fa-compress-arrows-alt"></i> Închide toate
+                                    </button>
+                                    <button type="button" class="btn btn-success btn-xs" id="btnRunAutoImportAll">
+                                        <i class="fas fa-play mr-1"></i> Rulează Auto-Import acum
+                                    </button>
+                                </div>
                             </div>
                             <div class="card-body p-3">
                                 <!-- Quick Add Mapping -->
@@ -490,21 +498,8 @@
 
                                 <div id="autoImportResultBox" class="mb-2" style="display:none;"></div>
 
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-hover table-bordered mb-0 small">
-                                        <thead class="thead-light">
-                                            <tr>
-                                                <th>Categoria Locală (comp.md)</th>
-                                                <th>Categoria B2B Accent</th>
-                                                <th class="text-center" style="width:90px;">Produse</th>
-                                                <th class="text-center" style="width:95px;">Auto-import</th>
-                                                <th class="text-right" style="width:130px;">Acțiuni</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="mappingsTableBody">
-                                            <tr><td colspan="5" class="text-center text-muted py-4">Se încarcă mapările...</td></tr>
-                                        </tbody>
-                                    </table>
+                                <div id="mappingsAccordionContainer">
+                                    <div class="text-center text-muted py-4 small">Se încarcă mapările...</div>
                                 </div>
                             </div>
                         </div>
@@ -1634,20 +1629,24 @@
             function walk(node, depth, pathParts) {
                 const currentPath = pathParts.concat([node.hardname]);
                 const fullPathStr = currentPath.join(' › ');
-                const searchHay = [
-                    fullPathStr,
-                    node.hardshortnameRom || '',
-                    node.hardshortnameRus || '',
-                    root.hardshortnameRom || '',
-                    '#' + node.code,
-                    String(node.code),
-                ].join(' ');
+                const isAlreadyMapped = !!node.mapped_category_id;
 
-                const indent = depth === 0 ? '' : ('\u00A0\u00A0'.repeat(depth - 1) + '└─ ');
-                const display = depth === 0
-                    ? `[Principal] ${node.hardname}${node.hardshortnameRom ? ' (' + node.hardshortnameRom + ')' : ''} [#${node.code}]`
-                    : `${indent}${currentPath.slice(1).join(' › ')}${node.hardshortnameRom ? ' (' + node.hardshortnameRom + ')' : ''} [#${node.code}]`;
-                groupOptions.push(`<option value="${node.code}" data-name="${esc(fullPathStr)}" data-search="${esc(searchHay)}">${esc(display)}</option>`);
+                if (!isAlreadyMapped) {
+                    const searchHay = [
+                        fullPathStr,
+                        node.hardshortnameRom || '',
+                        node.hardshortnameRus || '',
+                        root.hardshortnameRom || '',
+                        '#' + node.code,
+                        String(node.code),
+                    ].join(' ');
+
+                    const indent = depth === 0 ? '' : ('\u00A0\u00A0'.repeat(depth - 1) + '└─ ');
+                    const display = depth === 0
+                        ? `[Principal] ${node.hardname}${node.hardshortnameRom ? ' (' + node.hardshortnameRom + ')' : ''} [#${node.code}]`
+                        : `${indent}${currentPath.slice(1).join(' › ')}${node.hardshortnameRom ? ' (' + node.hardshortnameRom + ')' : ''} [#${node.code}]`;
+                    groupOptions.push(`<option value="${node.code}" data-name="${esc(fullPathStr)}" data-search="${esc(searchHay)}">${esc(display)}</option>`);
+                }
 
                 const kids = childrenByParent[node.code] || [];
                 kids.forEach(child => walk(child, depth + 1, currentPath));
@@ -1671,6 +1670,9 @@
         initB2bSelect2(window.jQuery('#quickMapB2bFolder'), '— 2. Caută sau alege categoria B2B Accent —');
     });
 
+    const openMapGroups = new Set();
+    let mapGroupsInitialized = false;
+
     async function loadMappingsTab() {
         const res = await apiFetch(URLS.mappings);
         if (!res.ok) return;
@@ -1685,39 +1687,137 @@
             document.getElementById('statInactiveB2b').textContent = res.stats.inactive_b2b;
         }
 
-        const tbody = document.getElementById('mappingsTableBody');
+        // Keep folderMap in sync with current mapped codes and refresh dropdown (hide mapped folders)
+        const mappedByCode = {};
+        mappings.forEach(m => { mappedByCode[m.b2b_folder_code] = m; });
+        allFolders.forEach(f => {
+            if (mappedByCode[f.code]) {
+                f.mapped_category_id = mappedByCode[f.code].category_id;
+                f.mapped_category_name = mappedByCode[f.code].category_name;
+            } else {
+                f.mapped_category_id = null;
+                f.mapped_category_name = null;
+            }
+        });
+        if (allFolders.length > 0) {
+            populateQuickMapFolders();
+        }
+
+        const container = document.getElementById('mappingsAccordionContainer');
         if (mappings.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">
+            container.innerHTML = `<div class="text-center text-muted py-4 small border rounded bg-light">
                 Nu ai nicio categorie B2B asociată încă. Alege mai sus o categorie locală și o categorie B2B (sau din Explorer) pentru a activa importul automat.
-            </td></tr>`;
+            </div>`;
         } else {
-            tbody.innerHTML = mappings.map(m => `<tr>
-                <td><strong>${esc(m.category_name)}</strong> <small class="text-muted">(#${m.category_id})</small></td>
-                <td>
-                    <strong>${esc(m.b2b_folder_name)}</strong> <small class="text-muted">[${m.b2b_folder_code}]</small>
-                    ${m.last_imported_at ? `<div class="text-muted" style="font-size:0.73rem;">Ultimul import: ${esc(m.last_imported_at)}</div>` : ''}
-                </td>
-                <td class="text-center">
-                    <span class="badge badge-success">${m.imported_active}</span> / <span class="badge badge-secondary">${m.imported_total}</span>
-                </td>
-                <td class="text-center">
-                    <div class="custom-control custom-switch">
-                        <input type="checkbox" class="custom-control-input chk-auto-import" id="autoImp-${m.b2b_folder_code}" data-code="${m.b2b_folder_code}" ${m.auto_import ? 'checked' : ''}>
-                        <label class="custom-control-label" for="autoImp-${m.b2b_folder_code}"></label>
+            // Group by root_category_id -> then by category_path (subcategory)
+            const rootsMap = {};
+            mappings.forEach(m => {
+                const rId = m.root_category_id || m.category_id;
+                if (!rootsMap[rId]) {
+                    rootsMap[rId] = {
+                        rootId: rId,
+                        rootName: m.root_category_name || m.category_name,
+                        totalMappings: 0,
+                        totalProducts: 0,
+                        activeProducts: 0,
+                        subGroups: {},
+                    };
+                }
+                rootsMap[rId].totalMappings++;
+                rootsMap[rId].totalProducts += (m.imported_total || 0);
+                rootsMap[rId].activeProducts += (m.imported_active || 0);
+
+                const subKey = String(m.category_id);
+                if (!rootsMap[rId].subGroups[subKey]) {
+                    rootsMap[rId].subGroups[subKey] = {
+                        catId: m.category_id,
+                        path: m.category_path || m.category_name,
+                        subpath: m.category_subpath || m.category_name,
+                        depth: m.category_depth || 0,
+                        items: [],
+                    };
+                }
+                rootsMap[rId].subGroups[subKey].items.push(m);
+            });
+
+            const rootList = Object.values(rootsMap).sort((a, b) => a.rootName.localeCompare(b.rootName));
+
+            // On first load, open first group if <= 2 groups, otherwise keep compact (all collapsed)
+            if (!mapGroupsInitialized) {
+                mapGroupsInitialized = true;
+                if (rootList.length <= 2) {
+                    rootList.forEach(g => openMapGroups.add(g.rootId));
+                }
+            }
+
+            let html = '';
+            rootList.forEach(grp => {
+                const isOpen = openMapGroups.has(grp.rootId);
+                const subList = Object.values(grp.subGroups).sort((a, b) => a.path.localeCompare(b.path));
+
+                html += `<div class="border rounded mb-2 overflow-hidden">
+                    <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-light" style="cursor:pointer;" data-toggle-map-group="${grp.rootId}">
+                        <div class="d-flex align-items-center" style="gap:8px;">
+                            <i class="fas ${isOpen ? 'fa-chevron-down' : 'fa-chevron-right'} text-muted" style="width:12px;font-size:0.75rem;"></i>
+                            <i class="fas fa-folder text-primary"></i>
+                            <strong class="text-dark">${esc(grp.rootName)}</strong>
+                            <span class="badge badge-info">${grp.totalMappings} B2B</span>
+                            <span class="badge badge-light border text-muted" title="Produse active / total">${grp.activeProducts} / ${grp.totalProducts} prod.</span>
+                        </div>
+                        <small class="text-muted">${subList.length} ${subList.length === 1 ? 'categorie' : 'subcategorii'}</small>
                     </div>
-                </td>
-                <td class="text-right">
-                    <button type="button" class="btn btn-xs btn-outline-success btn-run-one-folder" data-code="${m.b2b_folder_code}" title="Importă acum doar această categorie">
-                        <i class="fas fa-play"></i>
-                    </button>
-                    <button type="button" class="btn btn-xs btn-outline-info btn-open-in-explorer" data-code="${m.b2b_folder_code}" title="Deschide în Explorer">
-                        <i class="fas fa-folder-open"></i>
-                    </button>
-                    <button type="button" class="btn btn-xs btn-outline-danger btn-delete-mapping" data-code="${m.b2b_folder_code}" title="Șterge asocierea">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
-            </tr>`).join('');
+                    <div id="map-grp-body-${grp.rootId}" style="display:${isOpen ? 'block' : 'none'};">`;
+
+                subList.forEach(sub => {
+                    html += `<div class="border-top">
+                        <div class="px-3 py-1 d-flex justify-content-between align-items-center" style="background:#f8fbff;font-size:0.82rem;">
+                            <div>
+                                <i class="fas fa-level-up-alt fa-rotate-90 text-info mr-1"></i>
+                                <strong>${esc(sub.path)}</strong>
+                                <small class="text-muted ml-1">(#${sub.catId})</small>
+                            </div>
+                            <span class="badge badge-light border">${sub.items.length}</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0 small">
+                                <tbody>`;
+
+                    sub.items.forEach(m => {
+                        html += `<tr>
+                            <td class="pl-4">
+                                <strong>${esc(m.b2b_folder_name)}</strong> <small class="text-muted">[${m.b2b_folder_code}]</small>
+                                ${m.last_imported_at ? `<div class="text-muted" style="font-size:0.72rem;">Ultimul import: ${esc(m.last_imported_at)}</div>` : ''}
+                            </td>
+                            <td class="text-center" style="width:85px;">
+                                <span class="badge badge-success">${m.imported_active}</span> / <span class="badge badge-secondary">${m.imported_total}</span>
+                            </td>
+                            <td class="text-center" style="width:80px;" title="Auto-import">
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input chk-auto-import" id="autoImp-${m.b2b_folder_code}" data-code="${m.b2b_folder_code}" ${m.auto_import ? 'checked' : ''}>
+                                    <label class="custom-control-label" for="autoImp-${m.b2b_folder_code}"></label>
+                                </div>
+                            </td>
+                            <td class="text-right pr-3" style="width:120px;">
+                                <button type="button" class="btn btn-xs btn-outline-success btn-run-one-folder" data-code="${m.b2b_folder_code}" title="Importă acum doar această categorie">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                                <button type="button" class="btn btn-xs btn-outline-info btn-open-in-explorer" data-code="${m.b2b_folder_code}" title="Deschide în Explorer">
+                                    <i class="fas fa-folder-open"></i>
+                                </button>
+                                <button type="button" class="btn btn-xs btn-outline-danger btn-delete-mapping" data-code="${m.b2b_folder_code}" title="Șterge asocierea">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>`;
+                    });
+
+                    html += `</tbody></table></div></div>`;
+                });
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html;
         }
 
         renderSyncLogs(res.logs || []);
@@ -1883,6 +1983,7 @@
                 b2b_folder_code: folderCode,
                 b2b_folder_name: folderName,
                 category_id: catId,
+                allow_overwrite: false,
             },
         });
         this.disabled = false;
@@ -1896,12 +1997,37 @@
             folderMap[folderCode].mapped_category_id = res.mapped_category_id;
             folderMap[folderCode].mapped_category_name = res.mapped_category_name;
         }
+        if (window.jQuery) {
+            window.jQuery('#quickMapB2bFolder').val('').trigger('change');
+        }
         renderFolderTree();
         loadMappingsTab();
         showGlobalAlert('success', `Asociat: [${folderCode}] ${folderName} → ${res.mapped_category_name}`);
     });
 
-    document.getElementById('mappingsTableBody').addEventListener('change', async function(e) {
+    document.getElementById('btnExpandMapGroups').addEventListener('click', function() {
+        document.querySelectorAll('#mappingsAccordionContainer [data-toggle-map-group]').forEach(hdr => {
+            const id = parseInt(hdr.getAttribute('data-toggle-map-group'), 10);
+            openMapGroups.add(id);
+            const body = document.getElementById('map-grp-body-' + id);
+            if (body) body.style.display = 'block';
+            const ic = hdr.querySelector('i.fa-chevron-right, i.fa-chevron-down');
+            if (ic) ic.className = 'fas fa-chevron-down text-muted';
+        });
+    });
+
+    document.getElementById('btnCollapseMapGroups').addEventListener('click', function() {
+        openMapGroups.clear();
+        document.querySelectorAll('#mappingsAccordionContainer [data-toggle-map-group]').forEach(hdr => {
+            const id = parseInt(hdr.getAttribute('data-toggle-map-group'), 10);
+            const body = document.getElementById('map-grp-body-' + id);
+            if (body) body.style.display = 'none';
+            const ic = hdr.querySelector('i.fa-chevron-right, i.fa-chevron-down');
+            if (ic) ic.className = 'fas fa-chevron-right text-muted';
+        });
+    });
+
+    document.getElementById('mappingsAccordionContainer').addEventListener('change', async function(e) {
         const chk = e.target.closest('.chk-auto-import');
         if (!chk) return;
         const code = parseInt(chk.getAttribute('data-code'), 10);
@@ -1915,7 +2041,22 @@
         }
     });
 
-    document.getElementById('mappingsTableBody').addEventListener('click', async function(e) {
+    document.getElementById('mappingsAccordionContainer').addEventListener('click', async function(e) {
+        const hdr = e.target.closest('[data-toggle-map-group]');
+        if (hdr) {
+            const id = parseInt(hdr.getAttribute('data-toggle-map-group'), 10);
+            const body = document.getElementById('map-grp-body-' + id);
+            if (body) {
+                const isOpen = body.style.display !== 'none';
+                body.style.display = isOpen ? 'none' : 'block';
+                if (isOpen) openMapGroups.delete(id);
+                else openMapGroups.add(id);
+                const ic = hdr.querySelector('i.fa-chevron-right, i.fa-chevron-down');
+                if (ic) ic.className = 'fas ' + (isOpen ? 'fa-chevron-right' : 'fa-chevron-down') + ' text-muted';
+            }
+            return;
+        }
+
         const delBtn = e.target.closest('.btn-delete-mapping');
         if (delBtn) {
             const code = parseInt(delBtn.getAttribute('data-code'), 10);

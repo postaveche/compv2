@@ -136,10 +136,12 @@ class B2BAccentV2Controller extends Controller
             'b2b_folder_code' => 'required|integer|min:1',
             'b2b_folder_name' => 'nullable|string|max:255',
             'category_id' => 'nullable|integer|min:0',
+            'allow_overwrite' => 'nullable|boolean',
         ]);
 
         $folderCode = (int) $validated['b2b_folder_code'];
         $categoryId = isset($validated['category_id']) ? (int) $validated['category_id'] : 0;
+        $allowOverwrite = $request->boolean('allow_overwrite', true);
 
         if ($categoryId <= 0) {
             DB::table('b2b_v2_folder_mappings')->where('b2b_folder_code', $folderCode)->delete();
@@ -149,6 +151,18 @@ class B2BAccentV2Controller extends Controller
         $category = Category::find($categoryId);
         if (!$category) {
             return response()->json(['ok' => false, 'message' => 'Categoria locală nu există.'], 422);
+        }
+
+        if (!$allowOverwrite) {
+            $existing = DB::table('b2b_v2_folder_mappings')->where('b2b_folder_code', $folderCode)->first();
+            if ($existing) {
+                $existingCat = Category::find($existing->category_id);
+                $existingName = $existingCat ? $existingCat->name : ('#' . $existing->category_id);
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Această categorie B2B (#{$folderCode}) este deja mapată la «{$existingName}». Șterge asocierea existentă dacă vrei să o muți.",
+                ], 422);
+            }
         }
 
         DB::table('b2b_v2_folder_mappings')->updateOrInsert(
@@ -297,7 +311,23 @@ class B2BAccentV2Controller extends Controller
      */
     public function apiMappings(): JsonResponse
     {
-        $categoryNames = Category::pluck('name', 'id');
+        $allCats = Category::all(['id', 'name', 'subcat'])->keyBy('id');
+
+        $buildCatChain = function (int $catId) use ($allCats): array {
+            $chain = [];
+            $curr = $allCats->get($catId);
+            $guard = 0;
+            while ($curr && $guard < 10) {
+                array_unshift($chain, ['id' => (int) $curr->id, 'name' => $curr->name]);
+                $parentId = (int) $curr->subcat;
+                $curr = ($parentId > 0 && $parentId !== (int) $curr->id) ? $allCats->get($parentId) : null;
+                $guard++;
+            }
+            if (empty($chain)) {
+                $chain = [['id' => $catId, 'name' => '#' . $catId]];
+            }
+            return $chain;
+        };
 
         $importedCounts = Product::whereNotNull('b2b_parentcode')
             ->selectRaw('b2b_parentcode, COUNT(*) as total, SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) as active_count')
@@ -309,20 +339,34 @@ class B2BAccentV2Controller extends Controller
             ->orderBy('category_id')
             ->orderBy('b2b_folder_name')
             ->get()
-            ->map(function ($m) use ($categoryNames, $importedCounts) {
+            ->map(function ($m) use ($buildCatChain, $importedCounts) {
                 $cnt = $importedCounts->get($m->b2b_folder_code);
+                $chain = $buildCatChain((int) $m->category_id);
+                $root = $chain[0];
+                $pathStr = implode(' → ', array_column($chain, 'name'));
+                $subPathStr = count($chain) > 1
+                    ? implode(' → ', array_column(array_slice($chain, 1), 'name'))
+                    : $root['name'];
+
                 return [
                     'id' => (int) $m->id,
                     'b2b_folder_code' => (int) $m->b2b_folder_code,
                     'b2b_folder_name' => $m->b2b_folder_name ?: ('#' . $m->b2b_folder_code),
                     'category_id' => (int) $m->category_id,
-                    'category_name' => $categoryNames[$m->category_id] ?? ('#' . $m->category_id),
+                    'category_name' => end($chain)['name'],
+                    'root_category_id' => (int) $root['id'],
+                    'root_category_name' => $root['name'],
+                    'category_path' => $pathStr,
+                    'category_subpath' => $subPathStr,
+                    'category_depth' => count($chain) - 1,
                     'auto_import' => (bool) ($m->auto_import ?? true),
                     'last_imported_at' => $m->last_imported_at,
                     'imported_total' => $cnt ? (int) $cnt->total : 0,
                     'imported_active' => $cnt ? (int) $cnt->active_count : 0,
                 ];
             })
+            ->sortBy(fn ($m) => mb_strtolower($m['category_path'] . '|' . $m['b2b_folder_name']))
+            ->values()
             ->all();
 
         return response()->json([
