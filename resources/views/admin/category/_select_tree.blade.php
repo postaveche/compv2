@@ -1,14 +1,19 @@
-<select class="form-control" name="subcat" required>
-    <option value="0" {{ ($selected ?? 0) == '0' ? 'selected' : '' }}>Categorie principala (fara parinte)</option>
+<select class="form-control" name="subcat" id="subcat" required>
+    <option value="0" {{ (string)($selected ?? '0') === '0' ? 'selected' : '' }}>Categorie principală (fără părinte)</option>
     @php
-        function renderCategoryOptions($categories, $parentId = '0', $prefix = '', $selected = 0) {
-            $items = $categories->where('subcat', $parentId)->sortBy('name');
+        $renderCategoryOptions = function ($categories, $parentId = '0', $prefix = '', $selected = '0', array &$visited = []) use (&$renderCategoryOptions) {
+            $items = $categories->filter(fn ($c) => (string)$c->subcat === (string)$parentId)->sortBy('name');
             foreach ($items as $cat) {
-                $sel = ($selected == $cat->id) ? 'selected' : '';
-                echo "<option value=\"{$cat->id}\" {$sel}>{$prefix}{$cat->name}</option>";
-                renderCategoryOptions($categories, $cat->id, $prefix . '— ', $selected);
+                if (isset($visited[$cat->id])) {
+                    continue;
+                }
+                $visited[$cat->id] = true;
+                $sel = ((string)$selected === (string)$cat->id) ? 'selected' : '';
+                echo '<option value="' . e($cat->id) . '" ' . $sel . '>' . e($prefix . $cat->name) . '</option>';
+                $renderCategoryOptions($categories, (string)$cat->id, $prefix . '— ', $selected, $visited);
             }
-        }
-        renderCategoryOptions($categories, '0', '', $selected ?? 0);
+        };
+        $visitedOpts = [];
+        $renderCategoryOptions($categories, '0', '', (string)($selected ?? '0'), $visitedOpts);
     @endphp
 </select>
