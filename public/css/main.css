@@ -5,11 +5,25 @@
     box-sizing: border-box;
 }
 
+html, body {
+    overflow-x: clip;
+    max-width: 100%;
+}
+
 body {
     margin: 0;
     font-family: "Source Sans Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
     color: #333333;
     font-size: 1rem;
+}
+
+.wrapper {
+    max-width: 100%;
+}
+
+.breadcrumb {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
 }
 
 a{
