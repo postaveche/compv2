@@ -33,7 +33,7 @@
     $prefillText = __('product.chat_prefill') . ' ' . $pageTitle . ' (SKU: ' . $product['sku'] . ') ' . url()->current();
     $waHref = 'https://wa.me/37360229129?text=' . rawurlencode($prefillText);
     $tgHref = 'https://t.me/+37360229129?text=' . rawurlencode($prefillText);
-    $vbHref = 'viber://chat?number=' . rawurlencode('+37360229129');
+    $vbHref = 'viber://chat?number=' . rawurlencode('+37367711444');
 
     // Schema.org JSON-LD
     $jsonLdProduct = [
