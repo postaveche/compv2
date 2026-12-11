@@ -61,7 +61,7 @@
                                         </div>
                                     @endif
                                     @if($priceMdl)
-                                        <span style="font-weight:700;color:{{ $isPromo ? '#ea580c' : '#0f172a' }};">{{ number_format($priceMdl, 0, '.', ' ') }}</span> <span style="font-size:0.8rem;font-weight:600;color:#64748b;">@lang('product.mdl')</span>
+                                        <span style="font-weight:700;color:#0f172a;">{{ number_format($priceMdl, 0, '.', ' ') }}</span> <span style="font-size:0.8rem;font-weight:600;color:#64748b;">@lang('product.mdl')</span>
                                     @endif
                                 </div>
                                 <a href="{{ $pUrl }}" class="cmp-view-btn">{{ $loc === 'ru' ? 'Открыть' : 'Vezi produsul' }}</a>

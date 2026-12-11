@@ -567,7 +567,7 @@
         align-items: center;
         padding: 3px 10px;
         border-radius: 999px;
-        background: #ff6b35;
+        background: #e11d48;
         color: #fff;
         font-size: 0.72rem;
         font-weight: 700;
@@ -592,7 +592,7 @@
         letter-spacing: -0.015em;
         line-height: 1.1;
     }
-    .buy-price-val.promo { color: #ea580c; }
+    .buy-price-val.promo { color: #0f172a; }
     .buy-price-cur {
         font-size: 0.98rem;
         font-weight: 600;

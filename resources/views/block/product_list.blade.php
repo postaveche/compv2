@@ -138,7 +138,7 @@
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 999px;
-    background: #ff6b35;
+    background: #e11d48;
     color: #fff;
 }
 .pcard-body {
@@ -206,7 +206,7 @@
 }
 .pcard-price-main { display: flex; align-items: baseline; gap: 4px; }
 .pcard-price-val { font-size: 1.26rem; font-weight: 700; color: #0f172a; letter-spacing: -0.015em; }
-.pcard-price-val.promo { color: #ea580c; }
+.pcard-price-val.promo { color: #0f172a; }
 .pcard-price-cur { font-size: 0.78rem; font-weight: 600; color: #64748b; }
 .pcard-go-btn {
     height: 34px;
