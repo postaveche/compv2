@@ -22,14 +22,6 @@
                 @if(!empty($product->special_price))
                     <span class="pcard-promo-badge">PROMO</span>
                 @endif
-                <div class="pcard-actions">
-                    <button type="button" class="pcard-act-btn wish" data-wishlist-id="{{ $product['id'] }}" title="@lang('tools.add_wishlist')">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
-                    </button>
-                    <button type="button" class="pcard-act-btn cmp" data-compare-id="{{ $product['id'] }}" title="@lang('tools.add_compare')">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2z"/></svg>
-                    </button>
-                </div>
             </div>
 
             <div class="pcard-body">
@@ -57,6 +49,17 @@
                         <span>{{ $cardLocale === 'ru' ? 'Подробнее' : 'Detalii' }}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 8a.5.5 0 0 1 .5-.5h5.793L8.146 5.354a.5.5 0 1 1 .708-.708l3 3a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708L10.293 8.5H4.5A.5.5 0 0 1 4 8z"/></svg>
                     </a>
+                </div>
+
+                <div class="pcard-bottom-tools">
+                    <button type="button" class="pcard-tool-link wish" data-wishlist-id="{{ $product['id'] }}" title="@lang('tools.add_wishlist')">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
+                        <span>@lang('tools.wishlist_short')</span>
+                    </button>
+                    <button type="button" class="pcard-tool-link cmp" data-compare-id="{{ $product['id'] }}" title="@lang('tools.add_compare')">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2z"/></svg>
+                        <span>@lang('tools.compare_short')</span>
+                    </button>
                 </div>
             </div>
         </article>

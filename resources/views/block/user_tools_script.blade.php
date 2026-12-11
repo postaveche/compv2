@@ -7,37 +7,34 @@
 <div id="compToolsToast" class="comp-tools-toast" aria-live="polite"></div>
 
 <style>
-.pcard-actions {
-    position: absolute;
-    top: 10px;
-    right: 10px;
+.pcard-bottom-tools {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    z-index: 3;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px dashed #eef1f4;
 }
-.pcard-act-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 1px solid #e6eaf0;
-    background: rgba(255, 255, 255, 0.94);
-    color: #64748b;
+.pcard-tool-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #64748b;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     transition: all 0.15s;
-    padding: 0;
 }
-.pcard-act-btn:hover { transform: scale(1.08); border-color: #ff6b35; color: #ff6b35; }
-.pcard-act-btn.wish.is-active { background: #ef4444; border-color: #ef4444; color: #fff; }
-.pcard-act-btn.cmp.is-active { background: #ff6b35; border-color: #ff6b35; color: #fff; }
-
-.pcard-promo-badge {
-    right: 48px !important;
-}
+.pcard-tool-link:hover { background: #f8fafc; color: #1e293b; }
+.pcard-tool-link.wish:hover,
+.pcard-tool-link.wish.is-active { color: #ef4444; background: #fef2f2; }
+.pcard-tool-link.cmp:hover,
+.pcard-tool-link.cmp.is-active { color: #ff6b35; background: #fff7f4; }
 
 .buy-tools-row {
     display: grid;
