@@ -34,6 +34,24 @@ class AdminProductSearchController extends Controller
         if ($request->filled('status')) {
             $query->where('active', $request->input('status'));
         }
+
+        // Filtrare după furnizor (supplier)
+        $supplier = strtolower(trim((string) $request->input('supplier', '')));
+        if ($supplier === '' && $request->filled('source')) {
+            $legacySource = (string) $request->input('source');
+            $supplier = $legacySource === 'b2b' ? 'accent' : ($legacySource === 'manual' ? 'manual' : '');
+        }
+        if ($supplier !== '') {
+            if ($supplier === 'manual') {
+                $query->where(function ($q) {
+                    $q->where('supplier', 'manual')
+                      ->orWhereNull('supplier')
+                      ->orWhere('supplier', '');
+                });
+            } else {
+                $query->where('supplier', $supplier);
+            }
+        }
         
         // Filtrare după interval de preț
         if ($request->filled('price_min')) {
@@ -48,16 +66,18 @@ class AdminProductSearchController extends Controller
         $sortOrder = $request->input('sort_order', 'desc');
         $query->orderBy($sortBy, $sortOrder);
         
-        $produse = $query->paginate(25);
+        $produse = $query->paginate(25)->appends($request->query());
         
         // Obținem cursul valutar și settings pentru calculul prețurilor
         $curs = DB::table('curses')->latest()->first();
         $site_settings = DB::table('settings')->latest()->first();
+        $supplierCounts = Product::getSupplierCounts();
         
         return view('admin.products.index', [
             'produse' => $produse,
             'curs' => $curs,
-            'site_settings' => $site_settings
+            'site_settings' => $site_settings,
+            'supplierCounts' => $supplierCounts,
         ]);
     }
 

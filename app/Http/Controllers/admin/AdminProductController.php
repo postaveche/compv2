@@ -24,11 +24,13 @@ class AdminProductController extends Controller
         // Obținem cursul valutar și settings pentru calculul prețurilor
         $curs = DB::table('curses')->latest()->first();
         $site_settings = DB::table('settings')->latest()->first();
+        $supplierCounts = Product::getSupplierCounts();
         
         return view('admin.products.index', [
             'produse' => $produse,
             'curs' => $curs,
-            'site_settings' => $site_settings
+            'site_settings' => $site_settings,
+            'supplierCounts' => $supplierCounts,
         ]);
     }
 
@@ -80,6 +82,14 @@ class AdminProductController extends Controller
         $product->price = $request->price;
         $product->special_price = $request->specialprice;
         $product->category_id = $request->category_id;
+        $supplierVal = strtolower(trim((string) $request->input('supplier', '')));
+        if ($supplierVal !== '') {
+            $product->supplier = mb_substr($supplierVal, 0, 50);
+        }
+        if ($request->has('supplier_url')) {
+            $supplierUrlVal = trim((string) $request->input('supplier_url', ''));
+            $product->supplier_url = $supplierUrlVal !== '' ? mb_substr($supplierUrlVal, 0, 500) : null;
+        }
         $product->user_id = $request->user_id;
         $product->active = $request->active;
         //dd($product);
@@ -107,7 +117,10 @@ class AdminProductController extends Controller
      */
     public function edit($id)
     {
-        $product = Product::where('id', $id)->first();
+        $product = Product::find($id);
+        if (!$product) {
+            return redirect()->route('products.index')->with('danger', 'Produsul #' . $id . ' nu există în baza de date.');
+        }
         $category = Category::all();
         return view('admin.products.edit', [
             'produs' => $product,
@@ -137,6 +150,14 @@ class AdminProductController extends Controller
         $product->price = $request->price;
         $product->special_price = $request->specialprice;
         $product->category_id = $request->category_id;
+        $supplierVal = strtolower(trim((string) $request->input('supplier', '')));
+        if ($supplierVal !== '') {
+            $product->supplier = mb_substr($supplierVal, 0, 50);
+        }
+        if ($request->has('supplier_url')) {
+            $supplierUrlVal = trim((string) $request->input('supplier_url', ''));
+            $product->supplier_url = $supplierUrlVal !== '' ? mb_substr($supplierUrlVal, 0, 500) : null;
+        }
         $product->user_id = $request->user_id;
         $product->active = $request->active;
 

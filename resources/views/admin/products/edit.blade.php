@@ -152,6 +152,30 @@
                                 @endif
                             </div>
                         </div>
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label>Furnizor / Sursă</label>
+                                    <input type="text" name="supplier" list="suppliersList" class="form-control" value="{{ old('supplier', $produs->effectiveSupplier()) }}" placeholder="manual, accent, antena.md...">
+                                    <datalist id="suppliersList">
+                                        @foreach(\App\Models\Product::getSupplierOptions() as $sCode => $sLabel)
+                                            <option value="{{ $sCode }}">{{ $sLabel }}</option>
+                                        @endforeach
+                                    </datalist>
+                                    <small class="text-muted">Poți alege un furnizor existent sau scrie unul nou (ex: <code>antena.md</code>).</small>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="form-group">
+                                    <label>Link produs la furnizor (opțional)
+                                        @if(!empty($produs['supplier_url']))
+                                            <a href="{{ $produs['supplier_url'] }}" target="_blank" rel="noopener" class="ml-1 small"><i class="fas fa-external-link-alt"></i> Deschide</a>
+                                        @endif
+                                    </label>
+                                    <input type="url" name="supplier_url" class="form-control" value="{{ old('supplier_url', $produs['supplier_url']) }}" placeholder="https://...">
+                                </div>
+                            </div>
+                        </div>
                         <div class="form-group">
                             <label>Selectati categoria: </label>
                             <select class="form-select" aria-label="Selectati categoria:" name="category_id">

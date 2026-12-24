@@ -450,6 +450,7 @@ class B2BAccentV2Service
                     $oldActive = (int) $existing->active;
 
                     $existing->price = $price;
+                    $existing->supplier = 'accent';
                     $this->applyB2bPrices($existing, $item, $stock);
                     $existing->active = $active;
                     $existing->b2b_transaction_id = (int) ($item['transaction_id'] ?? $existing->b2b_transaction_id);
@@ -616,6 +617,7 @@ class B2BAccentV2Service
         $product->slug = $slug;
         $product->sku = mb_strimwidth((string) ($item['hardnum'] ?? $item['code']), 0, 48, '');
         $product->b2b_code = (int) $item['code'];
+        $product->supplier = 'accent';
         $product->img = json_encode($downloadedFiles);
         $product->img_qty = count($downloadedFiles);
         $product->text = $fullname;
@@ -670,7 +672,7 @@ class B2BAccentV2Service
 
         $localProducts = Product::whereNotNull('b2b_code')
             ->get([
-                'id', 'b2b_code', 'sku', 'name_ro', 'price',
+                'id', 'b2b_code', 'supplier', 'sku', 'name_ro', 'price',
                 'b2b_price', 'b2b_dprice1', 'b2b_price1', 'b2b_onlineprice', 'b2b_promoprice', 'b2b_promoprice_currency',
                 'active', 'b2b_transaction_id',
             ])
@@ -684,6 +686,7 @@ class B2BAccentV2Service
         $deactivated = 0;
         $changes = [];
         $syncLogItems = [];
+        $seenApiCodes = [];
 
         foreach ($rows as $row) {
             $tx = (int) ($row['transaction_id'] ?? 0);
@@ -692,6 +695,9 @@ class B2BAccentV2Service
             }
 
             $code = (int) ($row['code'] ?? 0);
+            if ($code > 0) {
+                $seenApiCodes[$code] = true;
+            }
             if ($code <= 0 || !$localProducts->has($code)) {
                 continue;
             }
@@ -720,6 +726,7 @@ class B2BAccentV2Service
             if ($isPriceDiff || $isActiveDiff || $isTxDiff || $b2bPricesChanged) {
                 $oldTx = (int) ($product->b2b_transaction_id ?? 0);
                 $product->price = $newPrice;
+                $product->supplier = 'accent';
                 $product->active = $newActive;
                 if ($tx > 0) {
                     $product->b2b_transaction_id = $tx;
@@ -791,6 +798,53 @@ class B2BAccentV2Service
                         'local_id' => $product->id,
                         'status' => 'skipped',
                         'reason' => 'Fără modificări (preț $' . number_format($newPrice, 2) . ', activ ' . ($newActive ? 'DA' : 'NU') . ', stoc B2B: qty=' . $qtyVal . ', oqty=' . $oqtyVal . ').',
+                    ];
+                }
+            }
+        }
+
+        // On FULL sync with a valid catalog (>= 100 rows), automatically deactivate local Accent B2B products
+        // that have completely disappeared from Accent's catalogandstock/0 response.
+        if ($fullSync && count($rows) >= 100) {
+            foreach ($localProducts as $localCode => $product) {
+                $codeInt = (int) $localCode;
+                if ($codeInt <= 0 || isset($seenApiCodes[$codeInt])) {
+                    continue;
+                }
+                if ((int) $product->active !== 1 || $product->effectiveSupplier() !== 'accent') {
+                    continue;
+                }
+
+                $product->active = 0;
+                $product->save();
+                $updated++;
+                $deactivated++;
+
+                if (count($changes) < 100) {
+                    $changes[] = [
+                        'local_id' => $product->id,
+                        'b2b_code' => $codeInt,
+                        'sku' => $product->sku,
+                        'name' => $product->name_ro,
+                        'old_price' => (float) $product->price,
+                        'new_price' => (float) $product->price,
+                        'old_online' => (float) ($product->b2b_onlineprice ?? 0),
+                        'new_online' => (float) ($product->b2b_onlineprice ?? 0),
+                        'old_active' => 1,
+                        'new_active' => 0,
+                        'qty' => 0,
+                        'oqty' => 0,
+                    ];
+                }
+
+                if (count($syncLogItems) < 400) {
+                    $syncLogItems[] = [
+                        'code' => $codeInt,
+                        'sku' => $product->sku,
+                        'name' => $product->name_ro,
+                        'local_id' => $product->id,
+                        'status' => 'updated',
+                        'reason' => 'Nu mai există în catalogul B2B Accent — dezactivat automat (Activ: DA → NU).',
                     ];
                 }
             }
@@ -989,6 +1043,7 @@ class B2BAccentV2Service
 
                             if ($changed) {
                                 $existing->price = $price;
+                                $existing->supplier = 'accent';
                                 $existing->active = $active;
                                 if ($tx > 0) {
                                     $existing->b2b_transaction_id = $tx;

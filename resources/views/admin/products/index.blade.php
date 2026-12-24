@@ -23,10 +23,36 @@
                 
                 @include('admin.block.messages')
                 
-                <p>
-                    <a class="btn btn-info btn-sm" href="{{ route('products.create') }}"><i class="nav-icon fas fa-edit"></i> <b>Adauga Produs</b></a>
-                    <a class="btn btn-outline-secondary btn-sm" href="{{ route('products.service') }}"><i class="fas fa-tools"></i> Service</a>
-                </p>
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap: 10px;">
+                    <div>
+                        <a class="btn btn-info btn-sm" href="{{ route('products.create') }}"><i class="nav-icon fas fa-edit"></i> <b>Adauga Produs</b></a>
+                        <a class="btn btn-outline-secondary btn-sm" href="{{ route('products.service') }}"><i class="fas fa-tools"></i> Service</a>
+                    </div>
+                    @if(isset($supplierCounts))
+                        @php $curSup = strtolower((string) request('supplier', '')); @endphp
+                        <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filtrare furnizor">
+                            <a href="{{ route('products.index') }}" class="btn {{ $curSup === '' ? 'btn-primary' : 'btn-outline-secondary' }}">
+                                Toate <span class="badge badge-light ml-1">{{ $supplierCounts['all'] }}</span>
+                            </a>
+                            @foreach($supplierCounts['items'] as $supItem)
+                                @php
+                                    $isCur = $curSup === $supItem['code'];
+                                    $btnClass = $supItem['code'] === 'accent'
+                                        ? ($isCur ? 'btn-info' : 'btn-outline-info')
+                                        : ($supItem['code'] === 'manual'
+                                            ? ($isCur ? 'btn-warning' : 'btn-outline-secondary')
+                                            : ($isCur ? 'btn-success' : 'btn-outline-success'));
+                                    $iconClass = $supItem['code'] === 'accent'
+                                        ? 'fa-sync-alt'
+                                        : ($supItem['code'] === 'manual' ? 'fa-hand-paper' : 'fa-truck');
+                                @endphp
+                                <a href="{{ route('findproducts', array_merge(request()->except(['page', 'source']), ['supplier' => $supItem['code']])) }}" class="btn {{ $btnClass }}">
+                                    <i class="fas {{ $iconClass }} mr-1"></i>{{ $supItem['label'] }} <span class="badge badge-light ml-1">{{ $supItem['count'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
 
             <!-- Controale pentru acțiuni în masă -->
             <div class="card mb-3">
@@ -138,6 +164,25 @@
                                         <small class="text-muted">
                                             SKU: {{ $product['sku'] ?? 'N/A' }}
                                         </small>
+                                        @php $pSup = $product->effectiveSupplier(); @endphp
+                                        @if($pSup === 'accent')
+                                            <span class="badge badge-info ml-1" title="Sincronizat automat cu Accent B2B{{ !empty($product->b2b_code) ? ' (cod #' . $product->b2b_code . ')' : '' }}">
+                                                <i class="fas fa-sync-alt mr-1"></i>Accent B2B{{ !empty($product->b2b_code) ? ' #' . $product->b2b_code : '' }}
+                                            </span>
+                                        @elseif($pSup === 'manual')
+                                            <span class="badge badge-light border text-muted ml-1" title="Adăugat manual — nu se sincronizează automat">
+                                                <i class="fas fa-hand-paper mr-1"></i>Manual
+                                            </span>
+                                        @else
+                                            <span class="badge badge-success ml-1" title="Furnizor: {{ $product->supplierLabel() }}">
+                                                <i class="fas fa-truck mr-1"></i>{{ $product->supplierLabel() }}
+                                            </span>
+                                        @endif
+                                        @if(!empty($product->supplier_url))
+                                            <a href="{{ $product->supplier_url }}" target="_blank" rel="noopener" class="ml-1 text-muted small" title="Deschide produsul la furnizor">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                        @endif
                                         <!-- Afișare categorie pe mobil -->
                                         <div class="d-lg-none">
                                             <small class="text-info">

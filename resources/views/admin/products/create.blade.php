@@ -79,6 +79,25 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label>Furnizor / Sursă</label>
+                                    <input type="text" name="supplier" list="suppliersList" class="form-control" value="{{ old('supplier', 'manual') }}" placeholder="manual, accent, antena.md...">
+                                    <datalist id="suppliersList">
+                                        @foreach(\App\Models\Product::getSupplierOptions() as $sCode => $sLabel)
+                                            <option value="{{ $sCode }}">{{ $sLabel }}</option>
+                                        @endforeach
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="form-group">
+                                    <label>Link produs la furnizor (opțional)</label>
+                                    <input type="url" name="supplier_url" class="form-control" value="{{ old('supplier_url') }}" placeholder="https://...">
+                                </div>
+                            </div>
+                        </div>
                         <input type="hidden" name="user_id" id="user_id" value="{{Auth::id()}}" />
                         <div class="form-group">
                             <label>Starea produsului: </label>

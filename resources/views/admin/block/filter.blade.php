@@ -4,7 +4,7 @@
             <h3 class="card-title">
                 <i class="fas fa-filter"></i> Filtre de căutare
                 @php
-                    $hasFilters = request()->hasAny(['query', 'category_id', 'status', 'price_min', 'price_max', 'sort_by']);
+                    $hasFilters = request()->hasAny(['query', 'category_id', 'status', 'supplier', 'source', 'price_min', 'price_max', 'sort_by']);
                 @endphp
                 @if($hasFilters)
                     <span class="badge badge-info ml-2">Filtre active</span>
@@ -87,8 +87,25 @@
                 </div>
                 
                 <div class="row">
-                    <!-- Sortare -->
+                    <!-- Furnizor / Sursă -->
                     <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Furnizor / Sursă:</label>
+                            @php
+                                $supplierOpts = \App\Models\Product::getSupplierOptions();
+                                $selectedSup = strtolower((string) request('supplier', ''));
+                            @endphp
+                            <select name="supplier" class="form-control">
+                                <option value="">Toți furnizorii</option>
+                                @foreach($supplierOpts as $supCode => $supLabel)
+                                    <option value="{{ $supCode }}" {{ $selectedSup === $supCode ? 'selected' : '' }}>{{ $supLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Sortare -->
+                    <div class="col-md-2">
                         <div class="form-group">
                             <label>Sortare după:</label>
                             <select name="sort_by" class="form-control">
@@ -113,7 +130,7 @@
                     </div>
                     
                     <!-- Butoane -->
-                    <div class="col-md-7">
+                    <div class="col-md-5">
                         <div class="form-group">
                             <label>&nbsp;</label>
                             <div>
