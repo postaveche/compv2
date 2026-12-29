@@ -66,6 +66,7 @@
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NKBWGK6F"
                   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
+@include('block.holiday_theme')
 @include('block.header')
 <div class="container">
     {{ \App\Http\Controllers\CategoryController::index() }}

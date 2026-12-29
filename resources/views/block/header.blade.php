@@ -2,12 +2,20 @@
     $hdrLoc = session('locale', 'ro');
     $hdrWishCount = count(\App\Http\Controllers\UserToolsController::getIds(\App\Http\Controllers\UserToolsController::COOKIE_WISHLIST));
     $hdrCmpCount = count(\App\Http\Controllers\UserToolsController::getIds(\App\Http\Controllers\UserToolsController::COOKIE_COMPARE));
+    $hdrHolidayEnv = env('HOLIDAY_THEME', null);
+    if ($hdrHolidayEnv !== null && $hdrHolidayEnv !== '') {
+        $hdrHolidayActive = filter_var($hdrHolidayEnv, FILTER_VALIDATE_BOOLEAN);
+    } else {
+        $hdrMd = (int) date('md');
+        $hdrHolidayActive = ($hdrMd >= 1220 || $hdrMd <= 115);
+    }
+    $hdrLogoSrc = ($hdrHolidayActive && file_exists(public_path('logo-holiday.png'))) ? '/logo-holiday.png' : '/logo.png';
 @endphp
 <header class="site-header-modern">
     <div class="container header-main-row">
         <div class="header-brand-wrap">
             <div class="logo">
-                <a href="/{{ $hdrLoc }}" title="CompMD"><img src="/logo.png" alt="Comp.MD"></a>
+                <a href="/{{ $hdrLoc }}" title="CompMD"><img src="{{ $hdrLogoSrc }}" alt="Comp.MD"></a>
             </div>
             <div class="header-tagline d-none d-lg-block">
                 Comp.md — @lang('main.slogan')
