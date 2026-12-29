@@ -391,6 +391,25 @@ Route::middleware('auth')->prefix('admincp/b2b-v2')->name('b2b_v2.')->group(func
     Route::post('/api/refresh-cache', [\App\Http\Controllers\admin\B2BAccentV2Controller::class, 'apiRefreshCache'])->name('api.refresh_cache');
 });
 
+// Ultra B2B API V1 Import (modul separat)
+Route::middleware('auth')->prefix('admincp/ultra-b2b')->name('ultra_b2b.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\admin\UltraB2BController::class, 'index'])->name('index');
+    Route::get('/api/health', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiHealth'])->name('api.health');
+    Route::get('/api/categories', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiCategories'])->name('api.categories');
+    Route::get('/api/products', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiCategoryProducts'])->name('api.products');
+    Route::post('/api/search', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiSearchProduct'])->name('api.search');
+    Route::post('/api/import-batch', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiImportBatch'])->name('api.import_batch');
+    Route::post('/api/mapping', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiSaveMapping'])->name('api.mapping');
+    Route::get('/api/mappings', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiMappings'])->name('api.mappings');
+    Route::post('/api/mapping/toggle', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiToggleMappingAutoImport'])->name('api.mapping_toggle');
+    Route::post('/api/settings', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiSaveSettings'])->name('api.settings');
+    Route::post('/api/auto-import', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiRunAutoImport'])->name('api.auto_import');
+    Route::post('/api/sync', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiSync'])->name('api.sync');
+    Route::get('/api/logs/{id}', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiLogDetails'])->name('api.log_details');
+    Route::delete('/api/logs', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiClearLogs'])->name('api.logs_clear');
+    Route::post('/api/refresh-cache', [\App\Http\Controllers\admin\UltraB2BController::class, 'apiRefreshCache'])->name('api.refresh_cache');
+});
+
 // Comanda rapida produs (Telegram, rate-limited anti-spam)
 Route::post('/product/quick-order', [\App\Http\Controllers\ProductsController::class, 'quickOrder'])->middleware('throttle:5,1')->name('product.quick_order');
 

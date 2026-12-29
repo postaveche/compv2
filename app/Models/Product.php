@@ -14,6 +14,7 @@ class Product extends Model
 
     public const KNOWN_SUPPLIERS = [
         'accent' => 'Accent B2B',
+        'ultra' => 'Ultra B2B',
         'manual' => 'Manual',
     ];
 

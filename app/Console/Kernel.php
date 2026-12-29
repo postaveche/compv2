@@ -23,6 +23,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('b2b:sync-stock')->hourly()->withoutOverlapping();
         $schedule->command('b2b:sync-stock --full')->dailyAt('04:00')->withoutOverlapping();
         $schedule->command('b2b:auto-import')->twiceDaily(5, 14)->withoutOverlapping();
+
+        // Ultra B2B automation (controlat din /admincp/ultra-b2b; limită 100 req/h)
+        $schedule->command('ultra:sync-stock')->hourlyAt(20)->withoutOverlapping();
+        $schedule->command('ultra:sync-stock --full')->dailyAt('04:30')->withoutOverlapping();
+        $schedule->command('ultra:auto-import')->cron('30 5,14 * * *')->withoutOverlapping();
     }
 
     /**

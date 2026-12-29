@@ -44,22 +44,28 @@
                     </ul>
                 </li>
 
-                <li class="nav-item">
-                    <a href="#" class="nav-link">
+                <li class="nav-item {{ request()->routeIs('b2b_v2.*') || request()->routeIs('ultra_b2b.*') ? 'menu-open' : '' }}">
+                    <a href="#" class="nav-link {{ request()->routeIs('b2b_v2.*') || request()->routeIs('ultra_b2b.*') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-chart-pie"></i>
-                        <p>B2B Accent<i class="fas fa-angle-left right"></i></p>
+                        <p>B2B Furnizori<i class="fas fa-angle-left right"></i></p>
                     </a>
                     <ul class="nav nav-treeview">
                         <li class="nav-item">
                             <a href="{{route('b2b_folders')}}" class="nav-link">
                                 <i class="far fa-circle nav-icon"></i>
-                                <p>Accent Category</p>
+                                <p>Accent V1 (Legacy)</p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="{{route('b2b_v2.index')}}" class="nav-link {{ request()->routeIs('b2b_v2.*') ? 'active' : '' }}">
                                 <i class="fas fa-bolt nav-icon text-warning"></i>
-                                <p>Import B2B V2 <span class="badge badge-info right">NOU</span></p>
+                                <p>Accent B2B V2</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{route('ultra_b2b.index')}}" class="nav-link {{ request()->routeIs('ultra_b2b.*') ? 'active' : '' }}">
+                                <i class="fas fa-cubes nav-icon text-info"></i>
+                                <p>Ultra B2B <span class="badge badge-success right">NOU</span></p>
                             </a>
                         </li>
                     </ul>
