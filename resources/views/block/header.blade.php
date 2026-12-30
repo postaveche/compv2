@@ -17,20 +17,10 @@
             <div class="logo">
                 <a href="/{{ $hdrLoc }}" title="CompMD"><img src="{{ $hdrLogoSrc }}" alt="Comp.MD"></a>
             </div>
-            <div class="header-tagline d-none d-xl-block">
+            <div class="header-tagline d-none d-lg-block">
                 Comp.md — @lang('main.slogan')
             </div>
         </div>
-
-        <!-- Centered Desktop Search Bar -->
-        <form class="header-search-form d-none d-lg-flex" action="{{ route('locale.search', $hdrLoc) }}" method="GET">
-            <input class="header-search-input" type="search" placeholder="@lang('main.search')..." aria-label="@lang('main.search')" name="search" value="{{ request('search', old('search')) }}" required>
-            <button class="header-search-btn" type="submit" aria-label="@lang('main.search')">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                </svg>
-            </button>
-        </form>
 
         <div class="header-right-actions">
             <a href="{{ route('locale.contacte', $hdrLoc) }}" class="header-contact-link" title="@lang('main.contact')" aria-label="@lang('main.contact')">
