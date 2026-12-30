@@ -51,7 +51,7 @@
 
             <!-- Servicii pe desktop -->
             <li class="comp-desk-item dropdown">
-                <a class="comp-desk-link comp-desk-link-srv dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <a class="comp-desk-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     {{ $menuLocale === 'ru' ? 'Услуги' : 'Servicii' }}
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end comp-desk-drop">
@@ -207,12 +207,6 @@
 .comp-desk-link[aria-expanded="true"] {
     background: #fff7f4;
     color: #ff6b35 !important;
-}
-.comp-desk-link-srv {
-    color: #0f172a !important;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    margin-left: 4px;
 }
 .comp-desk-drop {
     border-radius: 12px;
