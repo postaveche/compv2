@@ -10,8 +10,8 @@ class CategoryController extends Controller
 {
     public static function index()
     {
-        $category = Category::where('subcat', '0')->get();
-        $subcategory = Category::where('subcat', '<>', '0')->orderBy('name')->get();
+        $category = Category::where('subcat', '0')->where('active', 1)->orderBy('id')->get();
+        $subcategory = Category::where('subcat', '<>', '0')->where('active', 1)->orderBy('name')->get();
         return view('block.top_menu', [
             'category' => $category,
             'subcategory' => $subcategory
