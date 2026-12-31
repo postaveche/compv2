@@ -254,6 +254,7 @@ Route::post('/admincp/products/bulk-update', [AdminProductController::class, 'bu
 Route::get('/admincp/products/service', [AdminProductController::class, 'servicePage'])->middleware('auth')->name('products.service');
 Route::post('/admincp/products/deactivate-by-category', [AdminProductController::class, 'deactivateByCategory'])->middleware('auth')->name('products.deactivate-by-category');
 Route::post('/admincp/products/activate-by-category', [AdminProductController::class, 'activateByCategory'])->middleware('auth')->name('products.activate-by-category');
+Route::post('/admincp/products/move-by-category', [AdminProductController::class, 'moveByCategory'])->middleware('auth')->name('products.move-by-category');
 
 Route::resource('/admincp/products', AdminProductController::class)->middleware('auth');
 

@@ -252,7 +252,88 @@ class AdminProductController extends Controller
     public function servicePage()
     {
         $categories = Category::orderBy('name')->get();
-        return view('admin.products.service', compact('categories'));
+        $productStats = Product::selectRaw('category_id, COUNT(*) as total, SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) as active_cnt, SUM(CASE WHEN active = 0 THEN 1 ELSE 0 END) as inactive_cnt')
+            ->groupBy('category_id')
+            ->get()
+            ->keyBy('category_id');
+        $suppliers = Product::getSupplierOptions();
+
+        return view('admin.products.service', compact('categories', 'productStats', 'suppliers'));
+    }
+
+    public function moveByCategory(Request $request)
+    {
+        $validated = $request->validate([
+            'from_category_id' => 'required|integer|exists:category,id',
+            'to_category_id' => 'required|integer|exists:category,id|different:from_category_id',
+            'include_subcategories' => 'nullable|boolean',
+            'supplier' => 'nullable|string|max:50',
+            'status_filter' => 'nullable|in:all,1,0',
+            'update_b2b_mappings' => 'nullable|boolean',
+        ]);
+
+        $fromId = (int) $validated['from_category_id'];
+        $toId = (int) $validated['to_category_id'];
+        $includeSubs = $request->boolean('include_subcategories', false);
+
+        $sourceIds = collect([$fromId]);
+        if ($includeSubs) {
+            $this->collectChildCategoryIds($fromId, $sourceIds);
+        }
+        $sourceIdArr = $sourceIds->unique()->reject(fn ($id) => (int) $id === $toId)->values()->all();
+
+        if (empty($sourceIdArr)) {
+            return redirect()->route('products.service')->with('danger', 'Categoria sursă și cea destinație nu pot fi identice.');
+        }
+
+        $query = Product::whereIn('category_id', $sourceIdArr);
+
+        $supplier = strtolower(trim((string) ($validated['supplier'] ?? '')));
+        if ($supplier !== '') {
+            if ($supplier === 'manual') {
+                $query->where(function ($q) {
+                    $q->where('supplier', 'manual')->orWhereNull('supplier')->orWhere('supplier', '');
+                });
+            } else {
+                $query->where('supplier', $supplier);
+            }
+        }
+
+        $statusFilter = (string) ($validated['status_filter'] ?? 'all');
+        if ($statusFilter === '1' || $statusFilter === '0') {
+            $query->where('active', (int) $statusFilter);
+        }
+
+        $movedCount = $query->update(['category_id' => $toId]);
+
+        $mappingsMoved = 0;
+        if ($request->boolean('update_b2b_mappings', false)) {
+            if (\Illuminate\Support\Facades\Schema::hasTable('b2b_v2_folder_mappings')) {
+                $mappingsMoved += DB::table('b2b_v2_folder_mappings')
+                    ->whereIn('category_id', $sourceIdArr)
+                    ->update(['category_id' => $toId, 'updated_at' => now()]);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('ultra_b2b_category_mappings')) {
+                $mappingsMoved += DB::table('ultra_b2b_category_mappings')
+                    ->whereIn('category_id', $sourceIdArr)
+                    ->update(['category_id' => $toId, 'updated_at' => now()]);
+            }
+        }
+
+        $fromCat = Category::find($fromId);
+        $toCat = Category::find($toId);
+        $msg = sprintf(
+            'Au fost mutate %d produse din „%s”%s în „%s”.',
+            $movedCount,
+            $fromCat ? $fromCat->name : ('#' . $fromId),
+            $includeSubs ? ' (+ subcategorii)' : '',
+            $toCat ? $toCat->name : ('#' . $toId)
+        );
+        if ($mappingsMoved > 0) {
+            $msg .= " Au fost actualizate și {$mappingsMoved} mapări B2B.";
+        }
+
+        return redirect()->route('products.service')->with('success', $msg);
     }
 
     public function deactivateByCategory(Request $request)
@@ -333,6 +414,6 @@ class AdminProductController extends Controller
                 break;
         }
         
-        return redirect()->route('products.index')->with('success', $successMessage);
+        return redirect()->back()->with('success', $successMessage);
     }
 }
