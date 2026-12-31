@@ -7,14 +7,40 @@
         $md = (int) date('md');
         $isHolidayActive = ($md >= 1220 || $md <= 115);
     }
+
+    $cssFlakes = [
+        ['left' => 4,  'size' => 12, 'dur' => 15, 'delay' => -3,  'op' => 0.48, 'm' => true],
+        ['left' => 11, 'size' => 15, 'dur' => 19, 'delay' => -11, 'op' => 0.42, 'm' => false],
+        ['left' => 18, 'size' => 10, 'dur' => 13, 'delay' => -6,  'op' => 0.52, 'm' => true],
+        ['left' => 25, 'size' => 14, 'dur' => 17, 'delay' => -14, 'op' => 0.40, 'm' => false],
+        ['left' => 32, 'size' => 11, 'dur' => 16, 'delay' => -2,  'op' => 0.48, 'm' => true],
+        ['left' => 39, 'size' => 16, 'dur' => 21, 'delay' => -9,  'op' => 0.36, 'm' => false],
+        ['left' => 46, 'size' => 10, 'dur' => 14, 'delay' => -12, 'op' => 0.50, 'm' => true],
+        ['left' => 53, 'size' => 13, 'dur' => 18, 'delay' => -5,  'op' => 0.44, 'm' => false],
+        ['left' => 60, 'size' => 11, 'dur' => 15, 'delay' => -15, 'op' => 0.48, 'm' => true],
+        ['left' => 67, 'size' => 15, 'dur' => 20, 'delay' => -7,  'op' => 0.38, 'm' => false],
+        ['left' => 74, 'size' => 12, 'dur' => 14, 'delay' => -1,  'op' => 0.50, 'm' => true],
+        ['left' => 81, 'size' => 14, 'dur' => 19, 'delay' => -10, 'op' => 0.42, 'm' => false],
+        ['left' => 88, 'size' => 10, 'dur' => 13, 'delay' => -4,  'op' => 0.52, 'm' => true],
+        ['left' => 94, 'size' => 13, 'dur' => 17, 'delay' => -13, 'op' => 0.44, 'm' => false],
+        ['left' => 8,  'size' => 11, 'dur' => 18, 'delay' => -8,  'op' => 0.40, 'm' => false],
+        ['left' => 28, 'size' => 13, 'dur' => 22, 'delay' => -16, 'op' => 0.36, 'm' => false],
+        ['left' => 49, 'size' => 12, 'dur' => 16, 'delay' => -3,  'op' => 0.44, 'm' => false],
+        ['left' => 71, 'size' => 11, 'dur' => 20, 'delay' => -11, 'op' => 0.40, 'm' => false],
+    ];
 @endphp
 
 @if($isHolidayActive)
 <!-- Subtle winter top accent line -->
 <div class="wf-top-accent" aria-hidden="true"></div>
 
-<!-- Gentle Crystalline Snowflakes Canvas -->
-<canvas id="holidaySnowCanvas" aria-hidden="true"></canvas>
+<!-- Pure CSS Snowflakes (no full-screen GPU canvas -> zero black-screen flicker) -->
+<div class="wf-snow-layer" aria-hidden="true">
+    @foreach($cssFlakes as $fl)
+        <span class="wf-flake {{ $fl['m'] ? '' : 'wf-flake-desk' }}"
+              style="left:{{ $fl['left'] }}%;font-size:{{ $fl['size'] }}px;opacity:{{ $fl['op'] }};animation-duration:{{ $fl['dur'] }}s;animation-delay:{{ $fl['delay'] }}s;">❄</span>
+    @endforeach
+</div>
 
 <style>
 .wf-top-accent {
@@ -43,102 +69,44 @@
     }
 }
 
-/* Snow Canvas */
-#holidaySnowCanvas {
+/* Lightweight Pure CSS Snow */
+.wf-snow-layer {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
+    overflow: hidden;
     z-index: 9990;
 }
+.wf-flake {
+    position: absolute;
+    top: -24px;
+    color: #7db2e8;
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+    user-select: none;
+    line-height: 1;
+    animation-name: wfSnowFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+@keyframes wfSnowFall {
+    0% {
+        transform: translate3d(0, -10px, 0) rotate(0deg);
+    }
+    50% {
+        transform: translate3d(18px, 52vh, 0) rotate(180deg);
+    }
+    100% {
+        transform: translate3d(-12px, 106vh, 0) rotate(360deg);
+    }
+}
+@media (max-width: 767px) {
+    .wf-flake-desk { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wf-snow-layer { display: none; }
+}
 </style>
-
-<script>
-(function () {
-    // Gentle crystalline snowflakes (respects prefers-reduced-motion)
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-    }
-    var canvas = document.getElementById('holidaySnowCanvas');
-    if (!canvas || !canvas.getContext) return;
-    var ctx = canvas.getContext('2d');
-    var w = 0, h = 0;
-    var isMobile = window.innerWidth < 768;
-    var count = isMobile ? 16 : 30;
-    var flakes = [];
-
-    function resize() {
-        w = canvas.width = window.innerWidth;
-        h = canvas.height = window.innerHeight;
-    }
-    resize();
-    window.addEventListener('resize', resize);
-
-    for (var i = 0; i < count; i++) {
-        var size = isMobile ? (Math.random() * 3.2 + 3.2) : (Math.random() * 4.2 + 3.8);
-        flakes.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            r: size,
-            vy: Math.random() * 0.26 + 0.22,
-            vx: (Math.random() - 0.5) * 0.16,
-            angle: Math.random() * Math.PI * 2,
-            spin: (Math.random() - 0.5) * 0.006,
-            sway: Math.random() * Math.PI * 2,
-            alpha: Math.random() * 0.28 + 0.34
-        });
-    }
-
-    function drawCrystal(x, y, radius, angle, alpha) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.strokeStyle = 'rgba(125, 178, 232, ' + alpha + ')';
-        ctx.lineWidth = Math.max(1.0, radius * 0.14);
-        ctx.lineCap = 'round';
-
-        for (var a = 0; a < 6; a++) {
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(0, -radius);
-            var b = radius * 0.58;
-            var branchLen = radius * 0.28;
-            ctx.moveTo(0, -b);
-            ctx.lineTo(-branchLen * 0.7, -b - branchLen * 0.7);
-            ctx.moveTo(0, -b);
-            ctx.lineTo(branchLen * 0.7, -b - branchLen * 0.7);
-            ctx.stroke();
-            ctx.rotate(Math.PI / 3);
-        }
-
-        ctx.beginPath();
-        ctx.arc(0, 0, Math.max(1.0, radius * 0.18), 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(1, alpha + 0.2) + ')';
-        ctx.fill();
-        ctx.restore();
-    }
-
-    function frame() {
-        if (!document.hidden) {
-            ctx.clearRect(0, 0, w, h);
-            for (var i = 0; i < flakes.length; i++) {
-                var f = flakes[i];
-                f.y += f.vy;
-                f.sway += 0.008;
-                f.x += f.vx + Math.sin(f.sway) * 0.22;
-                f.angle += f.spin;
-
-                if (f.y > h + 20) { f.y = -20; f.x = Math.random() * w; }
-                if (f.x > w + 20) { f.x = -20; }
-                if (f.x < -20) { f.x = w + 20; }
-
-                drawCrystal(f.x, f.y, f.r, f.angle, f.alpha);
-            }
-        }
-        window.requestAnimationFrame(frame);
-    }
-    window.requestAnimationFrame(frame);
-})();
-</script>
 @endif
