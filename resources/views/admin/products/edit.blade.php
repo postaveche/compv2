@@ -100,19 +100,26 @@
                             <textarea class="form-control" id="compeditor_ru" name="text_ru" rows="4">{!!$produs['text_ru']!!}</textarea>
                         </div>
                         <div class="row">
-                            <div class="col-6">
-                        <div class="form-group">
-                            <label>Pretul produsului (USD)</label>
-                            <input type="text" value="{{$produs['price']}}" class="form-control" id="price" name="price" placeholder="Pret"
-                                   required>
-                        </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-primary">Preț Online / pe site (MDL)</label>
+                                    <input type="text" value="{{ $produs['b2b_onlineprice'] }}" class="form-control border-primary" id="b2b_onlineprice" name="b2b_onlineprice" placeholder="Ex: 15990 (preț afișat în MDL)">
+                                    <small class="text-muted">Prețul afișat pe site (dacă categoria nu are % propriu).</small>
+                                </div>
                             </div>
-                            <div class="col-6">
-                        <div class="form-group">
-                            <label>Preț Special / Promo manual (MDL)</label>
-                            <input type="text" value="{{$produs['special_price']}}" class="form-control" id="specialprice" name="specialprice"
-                                   placeholder="Ex: 1299 (lasă gol pentru promo automat B2B)">
-                        </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Preț de bază / furnizor (USD)</label>
+                                    <input type="text" value="{{ $produs['price'] }}" class="form-control" id="price" name="price" placeholder="Ex: 450">
+                                    <small class="text-muted">Folosit când categoria are adaos % configurat.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Preț Special / Promo manual (MDL)</label>
+                                    <input type="text" value="{{ $produs['special_price'] }}" class="form-control" id="specialprice" name="specialprice" placeholder="Ex: 1299 (opțional)">
+                                    <small class="text-muted">Lasă gol pentru promo automat B2B.</small>
+                                </div>
                             </div>
                         </div>
                         @php

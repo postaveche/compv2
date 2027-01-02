@@ -51,18 +51,30 @@
                                    accept=".jpg,.gif,.png" multiple>
                         </div>
                         <div class="form-group">
-                            <label>Example textarea</label>
+                            <label>Descrierea Produsului RO</label>
                             <textarea class="form-control" id="fulldescription" name="text" rows="4"></textarea>
                         </div>
-                        <div class="form-group">
-                            <label>Pretul produsului (USD)</label>
-                            <input type="text" value="" class="form-control" id="price" name="price" placeholder="Pret"
-                                   required>
-                        </div>
-                        <div class="form-group">
-                            <label>Pret Special al produsului (USD)</label>
-                            <input type="text" value="" class="form-control" id="specialprice" name="specialprice"
-                                   placeholder="Pret Special al produsului">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-primary">Preț Online / pe site (MDL)</label>
+                                    <input type="text" value="{{ old('b2b_onlineprice') }}" class="form-control border-primary" id="b2b_onlineprice" name="b2b_onlineprice" placeholder="Ex: 15990 (preț afișat în MDL)">
+                                    <small class="text-muted">Prețul direct în MDL afișat pe site.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Preț de bază / furnizor (USD)</label>
+                                    <input type="text" value="{{ old('price') }}" class="form-control" id="price" name="price" placeholder="Ex: 450 (opțional dacă ai preț MDL)">
+                                    <small class="text-muted">Folosit când categoria are adaos % configurat.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Preț Special / Promo manual (MDL)</label>
+                                    <input type="text" value="{{ old('specialprice') }}" class="form-control" id="specialprice" name="specialprice" placeholder="Ex: 1299 (opțional)">
+                                </div>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label>Selectati categoria: </label>

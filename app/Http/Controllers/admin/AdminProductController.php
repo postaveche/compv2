@@ -68,6 +68,7 @@ class AdminProductController extends Controller
             $product->slug = $next_id.'-'.$request->slug;
         }
         $product->sku = $request->sku;
+        $data = [];
         if ($request->hasFile('uploadimg')){
             $i = 1;
             foreach ($request->file('uploadimg') as $file){
@@ -78,9 +79,17 @@ class AdminProductController extends Controller
             }
         }
         $product->img = json_encode($data);
+        $product->img_qty = count($data);
         $product->text = $request->text;
-        $product->price = $request->price;
-        $product->special_price = $request->specialprice;
+
+        $priceRaw = str_replace(',', '.', trim((string) $request->input('price', '')));
+        $product->price = ($priceRaw !== '' && is_numeric($priceRaw)) ? (float) $priceRaw : 0;
+
+        $onlineRaw = str_replace(',', '.', trim((string) $request->input('b2b_onlineprice', '')));
+        $product->b2b_onlineprice = ($onlineRaw !== '' && is_numeric($onlineRaw) && (float) $onlineRaw > 0) ? (float) $onlineRaw : null;
+
+        $specialRaw = str_replace(',', '.', trim((string) $request->input('specialprice', '')));
+        $product->special_price = ($specialRaw !== '' && is_numeric($specialRaw) && (float) $specialRaw > 0) ? (float) $specialRaw : null;
         $product->category_id = $request->category_id;
         $supplierVal = strtolower(trim((string) $request->input('supplier', '')));
         if ($supplierVal !== '') {
@@ -152,8 +161,17 @@ class AdminProductController extends Controller
         $product->sku = $request->sku;
         $product->text = $request->text;
         $product->text_ru = $request->text_ru;
-        $product->price = $request->price;
-        $product->special_price = $request->specialprice;
+
+        $priceRaw = str_replace(',', '.', trim((string) $request->input('price', '')));
+        $product->price = ($priceRaw !== '' && is_numeric($priceRaw)) ? (float) $priceRaw : 0;
+
+        if ($request->has('b2b_onlineprice')) {
+            $onlineRaw = str_replace(',', '.', trim((string) $request->input('b2b_onlineprice', '')));
+            $product->b2b_onlineprice = ($onlineRaw !== '' && is_numeric($onlineRaw) && (float) $onlineRaw > 0) ? (float) $onlineRaw : null;
+        }
+
+        $specialRaw = str_replace(',', '.', trim((string) $request->input('specialprice', '')));
+        $product->special_price = ($specialRaw !== '' && is_numeric($specialRaw) && (float) $specialRaw > 0) ? (float) $specialRaw : null;
         $product->category_id = $request->category_id;
         $supplierVal = strtolower(trim((string) $request->input('supplier', '')));
         if ($supplierVal !== '') {
