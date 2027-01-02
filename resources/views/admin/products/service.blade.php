@@ -35,9 +35,11 @@
 
             @php
                 if (!function_exists('renderServiceCatOptsAll')) {
-                    function renderServiceCatOptsAll($cats, $stats, $mode = 'total', $parentId = '0', $prefix = '') {
+                    function renderServiceCatOptsAll($cats, $stats, $mode = 'total', $parentId = '0', $prefix = '', &$visited = []) {
                         $children = $cats->filter(fn ($c) => (string)$c->subcat === (string)$parentId)->sortBy('name');
                         foreach ($children as $c) {
+                            if (isset($visited[$c->id])) continue;
+                            $visited[$c->id] = true;
                             $st = $stats->get($c->id);
                             $cnt = 0;
                             $lbl = 'produse';
@@ -47,7 +49,23 @@
                                 else { $cnt = (int)$st->total; $lbl = 'produse'; }
                             }
                             echo '<option value="' . $c->id . '">' . e($prefix . $c->name . ' (' . $cnt . ' ' . $lbl . ')') . '</option>';
-                            renderServiceCatOptsAll($cats, $stats, $mode, (string)$c->id, $prefix . '— ');
+                            renderServiceCatOptsAll($cats, $stats, $mode, (string)$c->id, $prefix . '— ', $visited);
+                        }
+                        if ($parentId === '0') {
+                            foreach ($cats->sortBy('name') as $c) {
+                                if (!isset($visited[$c->id])) {
+                                    $visited[$c->id] = true;
+                                    $st = $stats->get($c->id);
+                                    $cnt = 0;
+                                    $lbl = 'produse';
+                                    if ($st) {
+                                        if ($mode === 'active') { $cnt = (int)$st->active_cnt; $lbl = 'active'; }
+                                        elseif ($mode === 'inactive') { $cnt = (int)$st->inactive_cnt; $lbl = 'inactive'; }
+                                        else { $cnt = (int)$st->total; $lbl = 'produse'; }
+                                    }
+                                    echo '<option value="' . $c->id . '">' . e($c->name . ' (' . $cnt . ' ' . $lbl . ')') . '</option>';
+                                }
+                            }
                         }
                     }
                 }

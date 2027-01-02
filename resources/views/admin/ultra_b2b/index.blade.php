@@ -185,15 +185,26 @@
                                                             <option value="">— Alege categoria locală —</option>
                                                             @php
                                                                 if (!function_exists('renderUltraLocalCatOpts')) {
-                                                                    function renderUltraLocalCatOpts($cats, $parentId = '0', $prefix = '') {
+                                                                    function renderUltraLocalCatOpts($cats, $parentId = '0', $prefix = '', &$visited = []) {
                                                                         $children = $cats->filter(fn ($c) => (string)$c->subcat === (string)$parentId)->sortBy('name');
                                                                         foreach ($children as $c) {
+                                                                            if (isset($visited[$c->id])) continue;
+                                                                            $visited[$c->id] = true;
                                                                             echo '<option value="' . $c->id . '">' . e($prefix . $c->name) . '</option>';
-                                                                            renderUltraLocalCatOpts($cats, (string)$c->id, $prefix . '— ');
+                                                                            renderUltraLocalCatOpts($cats, (string)$c->id, $prefix . '— ', $visited);
+                                                                        }
+                                                                        if ($parentId === '0') {
+                                                                            foreach ($cats->sortBy('name') as $c) {
+                                                                                if (!isset($visited[$c->id])) {
+                                                                                    $visited[$c->id] = true;
+                                                                                    echo '<option value="' . $c->id . '">' . e($c->name) . '</option>';
+                                                                                }
+                                                                            }
                                                                         }
                                                                     }
                                                                 }
-                                                                renderUltraLocalCatOpts($categories);
+                                                                $ultraVisited1 = [];
+                                                                renderUltraLocalCatOpts($categories, '0', '', $ultraVisited1);
                                                             @endphp
                                                         </select>
                                                         <div class="input-group-append">

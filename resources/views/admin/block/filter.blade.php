@@ -36,18 +36,30 @@
                             <select name="category_id" class="form-control">
                                 <option value="">Toate categoriile</option>
                                 @php
-                                    $filterCats = \App\Models\Category::orderBy('name')->get();
+                                    $filterCats = \App\Models\Category::where('active', 1)->orderBy('name')->get();
                                     if (!function_exists('renderFilterCatOpts')) {
-                                        function renderFilterCatOpts($cats, $parentId = '0', $prefix = '', $selectedId = null) {
-                                            $children = $cats->where('subcat', $parentId)->sortBy('name');
+                                        function renderFilterCatOpts($cats, $parentId = '0', $prefix = '', $selectedId = null, &$visited = []) {
+                                            $children = $cats->filter(fn ($c) => (string)$c->subcat === (string)$parentId)->sortBy('name');
                                             foreach ($children as $c) {
+                                                if (isset($visited[$c->id])) continue;
+                                                $visited[$c->id] = true;
                                                 $sel = ($selectedId == $c->id) ? 'selected' : '';
-                                                echo "<option value=\"{$c->id}\" {$sel}>{$prefix}{$c->name}</option>";
-                                                renderFilterCatOpts($cats, $c->id, $prefix.'— ', $selectedId);
+                                                echo "<option value=\"{$c->id}\" {$sel}>{$prefix}" . e($c->name) . "</option>";
+                                                renderFilterCatOpts($cats, (string)$c->id, $prefix.'— ', $selectedId, $visited);
+                                            }
+                                            if ($parentId === '0') {
+                                                foreach ($cats->sortBy('name') as $c) {
+                                                    if (!isset($visited[$c->id])) {
+                                                        $visited[$c->id] = true;
+                                                        $sel = ($selectedId == $c->id) ? 'selected' : '';
+                                                        echo "<option value=\"{$c->id}\" {$sel}>" . e($c->name) . "</option>";
+                                                    }
+                                                }
                                             }
                                         }
                                     }
-                                    renderFilterCatOpts($filterCats, '0', '', request('category_id'));
+                                    $filterVisited = [];
+                                    renderFilterCatOpts($filterCats, '0', '', request('category_id'), $filterVisited);
                                 @endphp
                             </select>
                         </div>

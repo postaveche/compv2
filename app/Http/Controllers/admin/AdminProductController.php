@@ -41,7 +41,7 @@ class AdminProductController extends Controller
      */
     public function create()
     {
-        $category = Category::all();
+        $category = Category::where('active', 1)->orderBy('name')->get();
         return view('admin.products.create', [
             'category' => $category
         ]);
@@ -121,10 +121,15 @@ class AdminProductController extends Controller
         if (!$product) {
             return redirect()->route('products.index')->with('danger', 'Produsul #' . $id . ' nu există în baza de date.');
         }
-        $category = Category::all();
+        $category = Category::where('active', 1)->orderBy('name')->get();
+        $currentInactiveCategory = null;
+        if ($product->category_id && !$category->contains('id', $product->category_id)) {
+            $currentInactiveCategory = Category::find($product->category_id);
+        }
         return view('admin.products.edit', [
             'produs' => $product,
-            'category' => $category
+            'category' => $category,
+            'currentInactiveCategory' => $currentInactiveCategory,
         ]);
     }
 
@@ -251,7 +256,7 @@ class AdminProductController extends Controller
      */
     public function servicePage()
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::where('active', 1)->orderBy('name')->get();
         $productStats = Product::selectRaw('category_id, COUNT(*) as total, SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) as active_cnt, SUM(CASE WHEN active = 0 THEN 1 ELSE 0 END) as inactive_cnt')
             ->groupBy('category_id')
             ->get()

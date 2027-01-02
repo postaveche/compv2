@@ -18,7 +18,7 @@ class AdminSliderController extends Controller
 
     public function create()
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::where('active', 1)->orderBy('name')->get();
         return view('admin.sliders.create', compact('categories'));
     }
 
@@ -37,7 +37,7 @@ class AdminSliderController extends Controller
     public function edit($id)
     {
         $slider = Slider::with('items')->findOrFail($id);
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::where('active', 1)->orderBy('name')->get();
         return view('admin.sliders.edit', compact('slider', 'categories'));
     }
 

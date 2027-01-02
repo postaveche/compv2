@@ -19,7 +19,7 @@ class UltraB2BController extends Controller
 
     public function index()
     {
-        $categories = Category::orderBy('name')->get(['id', 'name', 'name_ru', 'subcat', 'active']);
+        $categories = Category::where('active', 1)->orderBy('name')->get(['id', 'name', 'name_ru', 'subcat', 'active']);
         $mappings = DB::table('ultra_b2b_category_mappings')
             ->orderBy('ultra_category_name')
             ->get()

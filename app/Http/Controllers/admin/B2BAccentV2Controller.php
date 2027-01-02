@@ -521,7 +521,7 @@ class B2BAccentV2Controller extends Controller
      */
     private function buildCategoryOptions(): array
     {
-        $all = Category::orderBy('name')->get(['id', 'name', 'subcat']);
+        $all = Category::where('active', 1)->orderBy('name')->get(['id', 'name', 'subcat']);
         $byParent = $all->groupBy('subcat');
 
         $result = [];

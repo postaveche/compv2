@@ -74,17 +74,28 @@
                                 <select name="category_id" id="category-select" class="form-control">
                                     <option value="">Alege categoria</option>
                                     @php
-                                        $allCats = \App\Models\Category::orderBy('name')->get();
+                                        $allCats = \App\Models\Category::where('active', 1)->orderBy('name')->get();
                                         if (!function_exists('renderCatOpts')) {
-                                            function renderCatOpts($cats, $parentId = '0', $prefix = '') {
-                                                $children = $cats->where('subcat', $parentId)->sortBy('name');
+                                            function renderCatOpts($cats, $parentId = '0', $prefix = '', &$visited = []) {
+                                                $children = $cats->filter(fn ($c) => (string)$c->subcat === (string)$parentId)->sortBy('name');
                                                 foreach ($children as $c) {
-                                                    echo '<option value="'.$c->id.'">'.$prefix.$c->name.'</option>';
-                                                    renderCatOpts($cats, $c->id, $prefix.'— ');
+                                                    if (isset($visited[$c->id])) continue;
+                                                    $visited[$c->id] = true;
+                                                    echo '<option value="'.$c->id.'">'.$prefix.e($c->name).'</option>';
+                                                    renderCatOpts($cats, (string)$c->id, $prefix.'— ', $visited);
+                                                }
+                                                if ($parentId === '0') {
+                                                    foreach ($cats->sortBy('name') as $c) {
+                                                        if (!isset($visited[$c->id])) {
+                                                            $visited[$c->id] = true;
+                                                            echo '<option value="'.$c->id.'">'.e($c->name).'</option>';
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
-                                        renderCatOpts($allCats);
+                                        $bulkVisited = [];
+                                        renderCatOpts($allCats, '0', '', $bulkVisited);
                                     @endphp
                                 </select>
                             </div>

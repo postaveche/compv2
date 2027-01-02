@@ -179,6 +179,9 @@
                         <div class="form-group">
                             <label>Selectati categoria: </label>
                             <select class="form-select" aria-label="Selectati categoria:" name="category_id">
+                                @if(!empty($currentInactiveCategory))
+                                    <option value="{{ $currentInactiveCategory->id }}" selected>{{ $currentInactiveCategory->name }} (categorie dezactivată)</option>
+                                @endif
                                 @foreach($category as $cat)
                                     @if($cat['subcat'] == '0')
                                         <option value="{{$cat['id']}}" @if($produs['category_id'] == $cat['id']) selected @endif>{{$cat['name']}}</option>

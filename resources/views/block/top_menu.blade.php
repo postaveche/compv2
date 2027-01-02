@@ -19,59 +19,111 @@
 
             <!-- Mega Menu Dropdown -->
             <div class="comp-mega-menu" id="compCatalogDropdown">
-                <div class="comp-mega-roots">
-                    @foreach($category as $idx => $cat)
-                        @php
-                            $catName = $menuLocale === 'ru' ? ($cat['name_ru'] ?: $cat['name']) : $cat['name'];
-                        @endphp
-                        <button type="button"
-                                class="comp-mega-root-item {{ $idx === 0 ? 'active' : '' }}"
-                                data-mega-root="{{ $cat['id'] }}">
-                            <span>{{ $catName }}</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
-                            </svg>
-                        </button>
-                    @endforeach
+                <!-- Desktop 2-Pane Mega Menu -->
+                <div class="comp-mega-desktop">
+                    <div class="comp-mega-roots">
+                        @foreach($category as $idx => $cat)
+                            @php
+                                $catName = $menuLocale === 'ru' ? ($cat['name_ru'] ?: $cat['name']) : $cat['name'];
+                            @endphp
+                            <button type="button"
+                                    class="comp-mega-root-item {{ $idx === 0 ? 'active' : '' }}"
+                                    data-mega-root="{{ $cat['id'] }}">
+                                <span>{{ $catName }}</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                    <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
+                                </svg>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="comp-mega-panels">
+                        @foreach($category as $idx => $cat)
+                            @php
+                                $catName = $menuLocale === 'ru' ? ($cat['name_ru'] ?: $cat['name']) : $cat['name'];
+                                $subs = $subcategory->where('subcat', $cat['id']);
+                            @endphp
+                            <div class="comp-mega-panel {{ $idx === 0 ? 'active' : '' }}" data-mega-panel="{{ $cat['id'] }}">
+                                <div class="comp-mega-panel-head">
+                                    <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mega-panel-title">{{ $catName }}</a>
+                                    <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mega-all-link">
+                                        @lang('main.all_cat') →
+                                    </a>
+                                </div>
+                                @if($subs->count() > 0)
+                                    <div class="comp-mega-subs-grid">
+                                        @foreach($subs as $subc)
+                                            @php
+                                                $subName = $menuLocale === 'ru' ? ($subc['name_ru'] ?: $subc['name']) : $subc['name'];
+                                                $subsubs = $subcategory->where('subcat', $subc['id']);
+                                            @endphp
+                                            <div class="comp-mega-sub-col">
+                                                <a href="{{ $catBaseUrl }}/{{ $subc['slug'] }}" class="comp-mega-sub-link">{{ $subName }}</a>
+                                                @if($subsubs->count() > 0)
+                                                    <div class="comp-mega-subsubs">
+                                                        @foreach($subsubs as $ss)
+                                                            @php $ssName = $menuLocale === 'ru' ? ($ss['name_ru'] ?: $ss['name']) : $ss['name']; @endphp
+                                                            <a href="{{ $catBaseUrl }}/{{ $ss['slug'] }}">{{ $ssName }}</a>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <div class="text-muted small py-2">
+                                        <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mega-sub-link">@lang('main.all_cat')</a>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
 
-                <div class="comp-mega-panels">
-                    @foreach($category as $idx => $cat)
+                <!-- Mobile Vertical Accordion Menu -->
+                <div class="comp-mega-mobile">
+                    @foreach($category as $cat)
                         @php
                             $catName = $menuLocale === 'ru' ? ($cat['name_ru'] ?: $cat['name']) : $cat['name'];
                             $subs = $subcategory->where('subcat', $cat['id']);
                         @endphp
-                        <div class="comp-mega-panel {{ $idx === 0 ? 'active' : '' }}" data-mega-panel="{{ $cat['id'] }}">
-                            <div class="comp-mega-panel-head">
-                                <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mega-panel-title">{{ $catName }}</a>
-                                <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mega-all-link">
-                                    @lang('main.all_cat') →
-                                </a>
-                            </div>
+                        <div class="comp-mob-acc-item">
                             @if($subs->count() > 0)
-                                <div class="comp-mega-subs-grid">
-                                    @foreach($subs as $subc)
-                                        @php
-                                            $subName = $menuLocale === 'ru' ? ($subc['name_ru'] ?: $subc['name']) : $subc['name'];
-                                            $subsubs = $subcategory->where('subcat', $subc['id']);
-                                        @endphp
-                                        <div class="comp-mega-sub-col">
-                                            <a href="{{ $catBaseUrl }}/{{ $subc['slug'] }}" class="comp-mega-sub-link">{{ $subName }}</a>
+                                <button type="button" class="comp-mob-acc-trigger" aria-expanded="false">
+                                    <span class="comp-mob-acc-name">{{ $catName }}</span>
+                                    <svg class="comp-mob-acc-chevron" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                                    </svg>
+                                </button>
+                                <div class="comp-mob-acc-body">
+                                    <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mob-acc-all">
+                                        @lang('main.all_cat') — {{ $catName }} →
+                                    </a>
+                                    <div class="comp-mob-acc-links">
+                                        @foreach($subs as $subc)
+                                            @php
+                                                $subName = $menuLocale === 'ru' ? ($subc['name_ru'] ?: $subc['name']) : $subc['name'];
+                                                $subsubs = $subcategory->where('subcat', $subc['id']);
+                                            @endphp
+                                            <a href="{{ $catBaseUrl }}/{{ $subc['slug'] }}" class="comp-mob-sub-link">{{ $subName }}</a>
                                             @if($subsubs->count() > 0)
-                                                <div class="comp-mega-subsubs">
+                                                <div class="comp-mob-subsubs">
                                                     @foreach($subsubs as $ss)
                                                         @php $ssName = $menuLocale === 'ru' ? ($ss['name_ru'] ?: $ss['name']) : $ss['name']; @endphp
                                                         <a href="{{ $catBaseUrl }}/{{ $ss['slug'] }}">{{ $ssName }}</a>
                                                     @endforeach
                                                 </div>
                                             @endif
-                                        </div>
-                                    @endforeach
+                                        @endforeach
+                                    </div>
                                 </div>
                             @else
-                                <div class="text-muted small py-2">
-                                    <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mega-sub-link">@lang('main.all_cat')</a>
-                                </div>
+                                <a href="{{ $catBaseUrl }}/{{ $cat['slug'] }}" class="comp-mob-acc-trigger comp-mob-acc-direct">
+                                    <span class="comp-mob-acc-name">{{ $catName }}</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
+                                    </svg>
+                                </a>
                             @endif
                         </div>
                     @endforeach
@@ -199,8 +251,14 @@
     z-index: 1050;
 }
 .comp-catalog-wrap.open .comp-mega-menu {
+    display: block;
+}
+.comp-mega-desktop {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
+}
+.comp-mega-mobile {
+    display: none;
 }
 .comp-mega-roots {
     background: #f8fafc;
@@ -388,6 +446,9 @@
         flex-wrap: wrap;
         gap: 8px;
     }
+    .comp-catalog-wrap {
+        position: static;
+    }
     .comp-catalog-btn {
         padding: 0 13px;
         height: 38px;
@@ -404,36 +465,107 @@
         max-width: 100%;
     }
     .comp-search-input, .comp-search-btn { height: 38px; }
-    .comp-catalog-wrap.open .comp-mega-menu {
-        grid-template-columns: 1fr;
-        max-height: 72vh;
+    .comp-mega-menu {
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-height: 75vh;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 12px;
     }
-    .comp-mega-roots {
-        border-right: none;
-        border-bottom: 1px solid #e2e8f0;
-        max-height: none;
+    .comp-mega-desktop {
+        display: none;
+    }
+    .comp-mega-mobile {
+        display: block;
+        padding: 6px 0;
+    }
+    .comp-mob-acc-item {
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .comp-mob-acc-item:last-child {
+        border-bottom: none;
+    }
+    .comp-mob-acc-trigger {
+        width: 100%;
         display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        gap: 6px;
-        padding: 8px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border: none;
+        background: #fff;
+        color: #0f172a !important;
+        font-size: 0.94rem;
+        font-weight: 700;
+        text-align: left;
+        text-decoration: none !important;
+        cursor: pointer;
+        transition: background 0.12s, color 0.12s;
     }
-    .comp-mega-root-item {
-        width: auto;
-        white-space: nowrap;
+    .comp-mob-acc-item.is-open > .comp-mob-acc-trigger {
+        background: #fff7f4;
+        color: #ff6b35 !important;
+    }
+    .comp-mob-acc-chevron {
         flex-shrink: 0;
-        padding: 7px 11px;
+        color: #64748b;
+        transition: transform 0.18s ease, color 0.18s ease;
+    }
+    .comp-mob-acc-item.is-open > .comp-mob-acc-trigger .comp-mob-acc-chevron {
+        transform: rotate(180deg);
+        color: #ff6b35;
+    }
+    .comp-mob-acc-body {
+        display: none;
+        background: #f8fafc;
+        padding: 8px 14px 12px 18px;
+        border-top: 1px solid #eef2f6;
+    }
+    .comp-mob-acc-item.is-open > .comp-mob-acc-body {
+        display: block;
+    }
+    .comp-mob-acc-all {
+        display: inline-block;
         font-size: 0.82rem;
+        font-weight: 700;
+        color: #ff6b35 !important;
+        text-decoration: none !important;
+        padding: 4px 0 8px;
     }
-    .comp-mega-root-item svg { display: none; }
-    .comp-mega-panels {
-        padding: 12px 14px;
-        max-height: none;
+    .comp-mob-acc-links {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
     }
-    .comp-mega-subs-grid {
-        grid-template-columns: 1fr;
-        gap: 4px;
+    .comp-mob-sub-link {
+        display: block;
+        padding: 7px 8px;
+        border-radius: 7px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #334155 !important;
+        text-decoration: none !important;
+    }
+    .comp-mob-sub-link:active,
+    .comp-mob-sub-link:hover {
+        background: #fff;
+        color: #ff6b35 !important;
+    }
+    .comp-mob-subsubs {
+        display: flex;
+        flex-direction: column;
+        padding-left: 14px;
+        margin-bottom: 4px;
+        border-left: 2px solid #e2e8f0;
+    }
+    .comp-mob-subsubs a {
+        padding: 5px 8px;
+        font-size: 0.82rem;
+        color: #64748b !important;
+        text-decoration: none !important;
     }
 }
 </style>
@@ -476,6 +608,26 @@
         });
         el.addEventListener('click', function () {
             activateRoot(this.getAttribute('data-mega-root'));
+        });
+    });
+
+    // Mobile Accordion toggle
+    wrap.querySelectorAll('.comp-mob-acc-trigger').forEach(function (trigger) {
+        if (trigger.tagName.toLowerCase() !== 'button') return;
+        trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var item = this.closest('.comp-mob-acc-item');
+            if (!item) return;
+            var wasOpen = item.classList.contains('is-open');
+            wrap.querySelectorAll('.comp-mob-acc-item.is-open').forEach(function (other) {
+                other.classList.remove('is-open');
+                var otherBtn = other.querySelector('.comp-mob-acc-trigger');
+                if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+            });
+            if (!wasOpen) {
+                item.classList.add('is-open');
+                this.setAttribute('aria-expanded', 'true');
+            }
         });
     });
 })();
